@@ -4,6 +4,16 @@
         "https://jsonplaceholder.typicode.com/invalid-domain",
         "https://httpbin.org/delay/10",
         "https://this-domain-definitely-does-not-exist-12345.com",
-        "https://jsonplaceholder.typicode.com/users"
-    ]
+        "https://invalid-domain-test-12345.com"
+    ],
+    "timeout": 2,
+    "slow_response_threshold_ms": 1000,
+    "logging": {
+        "level": "INFO",
+        "format": "%(asctime)s | %(levelname)s | %(message)s",
+        "date_format": "%Y-%m-%d %H:%M:%S",
+        "log_file": "log/api_monitor.log",
+        "max_bytes": 5242880,
+        "backup_count": 5
+    }
 }

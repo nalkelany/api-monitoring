@@ -1,5 +1,6 @@
-import alert_manager
-
+import notification_engine.alert_manager as alert_manager
+from notification_engine.alert_manager import create_and_send_batch_alert
+from notification_engine.alert_manager import send_alert, format_alert
 
 def test_batch_alert_sends_one_message_to_each_channel(monkeypatch):
 
@@ -57,32 +58,183 @@ def test_batch_alert_sends_one_message_to_each_channel(monkeypatch):
     assert results == {"telegram": "success", "email": "success"}
 
 
-def test_email_succeeds_when_telegram_fails(monkeypatch):
+def test_empty_batch_does_not_send_alerts(monkeypatch):
+    calls = {"telegram": 0, "email": 0}
 
-    def failed_telegram(message):
-        raise ConnectionError("Telegram unavailable")
+    def mock_telegram(message):
+        calls["telegram"] += 1
 
-    email_messages = []
-
-    monkeypatch.setattr(alert_manager, "send_telegram_alert", failed_telegram)
+    def mock_email(subject, message):
+        calls["email"] += 1
 
     monkeypatch.setattr(
-        alert_manager,
-        "send_email_alert",
-        lambda subject, message: email_messages.append(message),
+        "notification_engine.alert_manager.send_telegram_alert",
+        mock_telegram,
+    )
+    monkeypatch.setattr(
+        "notification_engine.alert_manager.send_email_alert",
+        mock_email,
     )
 
-    results = alert_manager.create_and_send_batch_alert(
-        [
-            {
-                "alert_type": "API DOWN",
-                "url": "https://example.com",
-                "status": "Timeout",
-                "response_time_ms": 2000,
-            }
-        ]
+    result = create_and_send_batch_alert([])
+
+    assert result == {}
+    assert calls["telegram"] == 0
+    assert calls["email"] == 0
+
+
+def test_both_channels_fail(monkeypatch):
+    def mock_telegram(message):
+        raise Exception("Telegram error")
+
+    def mock_email(subject, message):
+        raise Exception("Email error")
+
+    monkeypatch.setattr(
+        "notification_engine.alert_manager.send_telegram_alert",
+        mock_telegram,
+    )
+    monkeypatch.setattr(
+        "notification_engine.alert_manager.send_email_alert",
+        mock_email,
     )
 
-    assert results["telegram"].startswith("failed:")
-    assert results["email"] == "success"
-    assert len(email_messages) == 1
+    result = send_alert("Test Subject", "Test Message")
+
+    assert result["telegram"] == "failed: Telegram error"
+    assert result["email"] == "failed: Email error"
+
+
+def test_telegram_succeeds_when_email_fails(monkeypatch):
+    def mock_telegram(message):
+        return None
+
+    def mock_email(subject, message):
+        raise Exception("Email error")
+
+    monkeypatch.setattr(
+        "notification_engine.alert_manager.send_telegram_alert",
+        mock_telegram,
+    )
+    monkeypatch.setattr(
+        "notification_engine.alert_manager.send_email_alert",
+        mock_email,
+    )
+
+    result = send_alert("Test Subject", "Test Message")
+
+    assert result["telegram"] == "success"
+    assert result["email"] == "failed: Email error"
+
+
+def test_format_alert_contains_expected_fields():
+    message = format_alert(
+        "API Down",
+        "https://example.com",
+        "Connection Failed",
+        1500,
+    )
+
+    assert "[API Down]" in message
+    assert "URL: https://example.com" in message
+    assert "Status: Connection Failed" in message
+    assert "Response Time: 1500 ms" in message
+    assert "Time:" in message
+
+
+def test_batch_alert_contains_all_alerts(monkeypatch):
+    captured = {}
+
+    def mock_send_alert(subject, message):
+        captured["subject"] = subject
+        captured["message"] = message
+        return {"telegram": "success", "email": "success"}
+
+    monkeypatch.setattr(
+        "notification_engine.alert_manager.send_alert",
+        mock_send_alert,
+    )
+
+    alerts = [
+        {
+            "alert_type": "API Down",
+            "url": "https://example.com",
+            "status": "Connection Failed",
+            "response_time_ms": 1500,
+        },
+        {
+            "alert_type": "Slow Response",
+            "url": "https://test.com",
+            "status": "Healthy",
+            "response_time_ms": 2500,
+        },
+    ]
+
+    result = create_and_send_batch_alert(alerts)
+
+    assert captured["subject"] == "API Monitoring: 2 Alerts"
+    assert "1. API Down" in captured["message"]
+    assert "2. Slow Response" in captured["message"]
+    assert "https://example.com" in captured["message"]
+    assert "https://test.com" in captured["message"]
+    assert "Total Alerts: 2" in captured["message"]
+    assert result["telegram"] == "success"
+
+
+def test_batch_alert_with_multiple_alerts(monkeypatch):
+    captured = {}
+
+    def mock_send_alert(subject, message):
+        captured["subject"] = subject
+        captured["message"] = message
+        return {"telegram": "success", "email": "success"}
+
+    monkeypatch.setattr("notification_engine.alert_manager.send_alert", mock_send_alert)
+
+    alerts = [
+        {
+            "alert_type": "Timeout",
+            "url": "https://api-one.com",
+            "status": "Timeout",
+            "response_time_ms": 10000,
+        },
+        {
+            "alert_type": "HTTP Error",
+            "url": "https://api-two.com",
+            "status": 500,
+            "response_time_ms": 250,
+        },
+    ]
+
+    result = create_and_send_batch_alert(alerts)
+
+    assert result == {"telegram": "success", "email": "success"}
+    assert captured["subject"] == "API Monitoring: 2 Alerts"
+    assert "1. Timeout" in captured["message"]
+    assert "2. HTTP Error" in captured["message"]
+    assert "Total Alerts: 2" in captured["message"]
+
+
+def test_create_and_send_alert(monkeypatch):
+    captured = {}
+
+    def mock_send_alert(subject, message):
+        captured["subject"] = subject
+        captured["message"] = message
+        return {"telegram": "success", "email": "success"}
+
+    monkeypatch.setattr(alert_manager, "send_alert", mock_send_alert)
+
+    result = alert_manager.create_and_send_alert(
+        "API Down",
+        "https://example.com",
+        "Connection Failed",
+        1500,
+    )
+
+    assert captured["subject"] == "API Monitoring Alert: API Down"
+    assert "[API Down]" in captured["message"]
+    assert "https://example.com" in captured["message"]
+    assert "Connection Failed" in captured["message"]
+    assert "1500 ms" in captured["message"]
+    assert result == {"telegram": "success", "email": "success"}

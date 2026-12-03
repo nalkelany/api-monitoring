@@ -3,7 +3,7 @@ import requests
 from dotenv import load_dotenv
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 ENV_FILE = BASE_DIR / ".env"
 
 load_dotenv(dotenv_path=ENV_FILE)
@@ -23,7 +23,14 @@ def send_telegram_alert(message):
     response = requests.post(url, json=payload, timeout=10)
     response.raise_for_status()
 
-    return response.json()
+    result = response.json()
+
+    if not result.get("ok"):
+        raise RuntimeError(
+            f"Telegram API error: {result.get('description', 'Unknown error.')}"
+        )
+
+    return result
 
 
 if __name__ == "__main__":

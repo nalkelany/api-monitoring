@@ -1,5 +1,6 @@
-from telegram_alert import send_telegram_alert
-from email_alert import send_email_alert
+import logging
+from .telegram_alert import send_telegram_alert
+from .email_alert import send_email_alert
 from datetime import datetime
 
 
@@ -27,6 +28,7 @@ def send_alert(subject, message):
         results["telegram"] = "success"
 
     except Exception as error:
+        logging.exception("Failed to send Telegram alert.")
         results["telegram"] = f"failed: {error}"
 
     try:
@@ -34,6 +36,7 @@ def send_alert(subject, message):
         results["email"] = "success"
 
     except Exception as error:
+        logging.exception("Failed to send Email alert.")
         results["email"] = f"failed: {error}"
 
     return results

@@ -1,59 +1,139 @@
-
-import sqlite3
-from pathlib import Path
 import json
+import sqlite3
+import math
+from pathlib import Path
+from datetime import datetime, timezone
 
-db_path = Path(__file__).parent / "api_monitoring.db"
-report_path = Path(__file__).parent / "api_report.json"
-connection = sqlite3.connect(db_path)
-cursor = connection.cursor()
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
+
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+db_path = DATA_DIR / "api_monitoring.db"
+report_path = DATA_DIR / "api_report.json"
 
 with open(report_path, "r") as file:
-    report = json.load(file)
+	report = json.load(file)
 
-print(report["summary"])
+if not isinstance(report, dict):
+	raise ValueError("Report must be a dictionary")
 
-for result in report["results"]:
-    print(result)
+if not isinstance(report.get("summary"), dict):
+	raise ValueError("Invalid report summary")
 
-cursor.execute("""
-    CREATE TABLE IF NOT EXISTS api_results (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        url TEXT NOT NULL,
-        status INTEGER,
-        result TEXT NOT NULL
-    )
-""")
+if not isinstance(report.get("results"), list):
+	raise ValueError("Report results must be a list")
 
-cursor.execute("DELETE FROM api_results")
+if not report["results"]:
+	raise ValueError("Report contains no API results")
 
-cursor.executemany(
-    """
-    INSERT INTO api_results (url, status, result)
-    VALUES (?, ?, ?)
-    """,
-    [
-        (item["url"], item["status"], item["result"])
-        for item in report["results"]
-    ]
-)
+required_fields = {
+	"url",
+	"status",
+	"result",
+	"response_time_ms",
+}
 
-connection.commit()
+for item in report["results"]:
+	if not isinstance(item, dict):
+		raise ValueError("Each result must be a dictionary")
 
-cursor.execute("""
-    SELECT result, COUNT(*)
-    FROM api_results
-    WHERE result != ?
-    GROUP BY result
-    ORDER BY COUNT(*) DESC
-""", ("Healthy",))
+	missing_fields = required_fields - item.keys()
 
-for row in cursor.fetchall():
-    print(row)
+	if missing_fields:
+		raise ValueError(f"Missing fields in API result: {missing_fields}")
 
-cursor.execute("SELECT COUNT(*) FROM api_results")
-print("Total records:", cursor.fetchone()[0])
+for item in report["results"]:
+	if not isinstance(item["url"], str) or not item["url"].strip():
+		raise ValueError("Invalid API URL")
 
-connection.close()
+	if not isinstance(item["result"], str) or not item["result"].strip():
+		raise ValueError("Invalid API result")
+
+	if item["status"] is not None:
+		if (
+			isinstance(item["status"], bool)
+			or not isinstance(item["status"], int)
+			or not 100 <= item["status"] <= 599
+		):
+			raise ValueError("Invalid HTTP status")
+
+	if (
+		isinstance(item["response_time_ms"], bool)
+		or not isinstance(item["response_time_ms"], (int, float))
+		or not math.isfinite(item["response_time_ms"])
+	):
+		raise ValueError("Invalid response time")
+
+	if item["response_time_ms"] < 0:
+		raise ValueError("Response time cannot be negative")
+
+timestamp = datetime.now(timezone.utc).isoformat()
+connection = None
+
+try:
+	connection = sqlite3.connect(db_path)
+
+	with connection:
+		cursor = connection.cursor()
+
+		cursor.execute("""
+			CREATE TABLE IF NOT EXISTS api_results (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				url TEXT NOT NULL,
+				status INTEGER,
+				result TEXT NOT NULL,
+				timestamp TEXT NOT NULL,
+				response_time_ms REAL
+			)
+		""")
+
+		cursor.executemany(
+			"""
+			INSERT INTO api_results (
+				url,
+				status,
+				result,
+				timestamp,
+				response_time_ms
+			)
+			VALUES (?, ?, ?, ?, ?)
+			""",
+			[
+				(
+					item["url"],
+					item["status"],
+					item["result"],
+					timestamp,
+					item["response_time_ms"],
+				)
+				for item in report["results"]
+			],
+		)
+
+		cursor.execute(
+			"""
+			SELECT result, COUNT(*)
+			FROM api_results
+			WHERE result != ?
+			GROUP BY result
+			ORDER BY COUNT(*) DESC
+			""",
+			("Healthy",),
+		)
+
+		for row in cursor.fetchall():
+			print(row)
+
+		cursor.execute("SELECT COUNT(*) FROM api_results")
+		print("Total records:", cursor.fetchone()[0])
+
+except sqlite3.Error as error:
+	print(f"Database error: {error}")
+	raise
+
+finally:
+	if connection is not None:
+		connection.close()
 
 print("Database updated successfully.")

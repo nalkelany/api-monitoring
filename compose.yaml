@@ -1,13 +1,16 @@
 services:
   api-monitoring:
     build: .
+    env_file:
+      - .env
     volumes:
-      - .:/app
+      - ./data:/app/data
+      - ./log:/app/log
 
   database:
     build: .
     volumes:
-      - .:/app
+      - ./data:/app/data
     command: ["python", "setup_db.py"]
     depends_on:
       api-monitoring:

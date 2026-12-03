@@ -1,5 +1,5 @@
 import json
-import api_test
+import api_monitor
 
 
 def test_healthy_to_slow_sends_alert(tmp_path, monkeypatch):
@@ -21,16 +21,16 @@ def test_healthy_to_slow_sends_alert(tmp_path, monkeypatch):
     # Temporary report path
     report_file = tmp_path / "api_report.json"
 
-    monkeypatch.setattr(api_test, "config_path", config_file)
-    monkeypatch.setattr(api_test, "states_path", states_file)
-    monkeypatch.setattr(api_test, "performance_states_path", performance_file)
-    monkeypatch.setattr(api_test, "report_path", report_file)
+    monkeypatch.setattr(api_monitor, "config_path", config_file)
+    monkeypatch.setattr(api_monitor, "states_path", states_file)
+    monkeypatch.setattr(api_monitor, "performance_states_path", performance_file)
+    monkeypatch.setattr(api_monitor, "report_path", report_file)
 
     # Simulate a slow but healthy API
     monkeypatch.setattr(
-        api_test,
+        api_monitor,
         "check_api",
-        lambda url: {
+        lambda url, timeout: {
             "url": url,
             "status": 200,
             "result": "Healthy",
@@ -43,20 +43,12 @@ def test_healthy_to_slow_sends_alert(tmp_path, monkeypatch):
 
     def mock_batch_alert(batch):
         alerts.extend(batch)
-        return {
-            "telegram": "success",
-            "email": "success"
-        }
+        return {"telegram": "success", "email": "success"}
 
-
-    monkeypatch.setattr(
-        api_test,
-        "create_and_send_batch_alert",
-        mock_batch_alert
-    )
+    monkeypatch.setattr(api_monitor, "create_and_send_batch_alert", mock_batch_alert)
 
     # Execute monitoring
-    api_test.main()
+    api_monitor.main()
 
     # Verify alert
     assert len(alerts) == 1
@@ -65,7 +57,7 @@ def test_healthy_to_slow_sends_alert(tmp_path, monkeypatch):
     # Verify updated performance state
     updated_states = json.loads(performance_file.read_text())
 
-    assert updated_states[url] == "Slow"
+    assert updated_states[api_monitor.hash_url(url)] == "Slow"
 
 
 def test_slow_to_normal_sends_recovery_alert(tmp_path, monkeypatch):
@@ -83,15 +75,15 @@ def test_slow_to_normal_sends_recovery_alert(tmp_path, monkeypatch):
 
     report_file = tmp_path / "api_report.json"
 
-    monkeypatch.setattr(api_test, "config_path", config_file)
-    monkeypatch.setattr(api_test, "states_path", states_file)
-    monkeypatch.setattr(api_test, "performance_states_path", performance_file)
-    monkeypatch.setattr(api_test, "report_path", report_file)
+    monkeypatch.setattr(api_monitor, "config_path", config_file)
+    monkeypatch.setattr(api_monitor, "states_path", states_file)
+    monkeypatch.setattr(api_monitor, "performance_states_path", performance_file)
+    monkeypatch.setattr(api_monitor, "report_path", report_file)
 
     monkeypatch.setattr(
-        api_test,
+        api_monitor,
         "check_api",
-        lambda url: {
+        lambda url, timeout: {
             "url": url,
             "status": 200,
             "result": "Healthy",
@@ -103,25 +95,17 @@ def test_slow_to_normal_sends_recovery_alert(tmp_path, monkeypatch):
 
     def mock_batch_alert(batch):
         alerts.extend(batch)
-        return {
-            "telegram": "success",
-            "email": "success"
-        }
+        return {"telegram": "success", "email": "success"}
 
+    monkeypatch.setattr(api_monitor, "create_and_send_batch_alert", mock_batch_alert)
 
-    monkeypatch.setattr(
-        api_test,
-        "create_and_send_batch_alert",
-        mock_batch_alert
-    )
-
-    api_test.main()
+    api_monitor.main()
 
     assert len(alerts) == 1
     assert alerts[0]["alert_type"] == "RESPONSE TIME RECOVERED"
 
     updated_states = json.loads(performance_file.read_text())
-    assert updated_states[url] == "Normal"
+    assert updated_states[api_monitor.hash_url(url)] == "Normal"
 
 
 def test_healthy_to_failed_sends_down_alert(tmp_path, monkeypatch):
@@ -139,15 +123,15 @@ def test_healthy_to_failed_sends_down_alert(tmp_path, monkeypatch):
 
     report_file = tmp_path / "api_report.json"
 
-    monkeypatch.setattr(api_test, "config_path", config_file)
-    monkeypatch.setattr(api_test, "states_path", states_file)
-    monkeypatch.setattr(api_test, "performance_states_path", performance_file)
-    monkeypatch.setattr(api_test, "report_path", report_file)
+    monkeypatch.setattr(api_monitor, "config_path", config_file)
+    monkeypatch.setattr(api_monitor, "states_path", states_file)
+    monkeypatch.setattr(api_monitor, "performance_states_path", performance_file)
+    monkeypatch.setattr(api_monitor, "report_path", report_file)
 
     monkeypatch.setattr(
-        api_test,
+        api_monitor,
         "check_api",
-        lambda url: {
+        lambda url, timeout: {
             "url": url,
             "status": None,
             "result": "Timeout",
@@ -159,25 +143,17 @@ def test_healthy_to_failed_sends_down_alert(tmp_path, monkeypatch):
 
     def mock_batch_alert(batch):
         alerts.extend(batch)
-        return {
-            "telegram": "success",
-            "email": "success"
-        }
+        return {"telegram": "success", "email": "success"}
 
+    monkeypatch.setattr(api_monitor, "create_and_send_batch_alert", mock_batch_alert)
 
-    monkeypatch.setattr(
-        api_test,
-        "create_and_send_batch_alert",
-        mock_batch_alert
-    )
-
-    api_test.main()
+    api_monitor.main()
 
     assert len(alerts) == 1
     assert alerts[0]["alert_type"] == "API DOWN"
 
     updated_states = json.loads(states_file.read_text())
-    assert updated_states[url] == "Timeout"
+    assert updated_states[api_monitor.hash_url(url)] == "Timeout"
 
     updated_performance = json.loads(performance_file.read_text())
     assert url not in updated_performance
@@ -198,15 +174,15 @@ def test_failed_to_healthy_sends_recovery_alert(tmp_path, monkeypatch):
 
     report_file = tmp_path / "api_report.json"
 
-    monkeypatch.setattr(api_test, "config_path", config_file)
-    monkeypatch.setattr(api_test, "states_path", states_file)
-    monkeypatch.setattr(api_test, "performance_states_path", performance_file)
-    monkeypatch.setattr(api_test, "report_path", report_file)
+    monkeypatch.setattr(api_monitor, "config_path", config_file)
+    monkeypatch.setattr(api_monitor, "states_path", states_file)
+    monkeypatch.setattr(api_monitor, "performance_states_path", performance_file)
+    monkeypatch.setattr(api_monitor, "report_path", report_file)
 
     monkeypatch.setattr(
-        api_test,
+        api_monitor,
         "check_api",
-        lambda url: {
+        lambda url, timeout: {
             "url": url,
             "status": 200,
             "result": "Healthy",
@@ -218,25 +194,17 @@ def test_failed_to_healthy_sends_recovery_alert(tmp_path, monkeypatch):
 
     def mock_batch_alert(batch):
         alerts.extend(batch)
-        return {
-            "telegram": "success",
-            "email": "success"
-        }
+        return {"telegram": "success", "email": "success"}
 
+    monkeypatch.setattr(api_monitor, "create_and_send_batch_alert", mock_batch_alert)
 
-    monkeypatch.setattr(
-        api_test,
-        "create_and_send_batch_alert",
-        mock_batch_alert
-    )
-
-    api_test.main()
+    api_monitor.main()
 
     assert len(alerts) == 1
     assert alerts[0]["alert_type"] == "API RECOVERED"
 
     updated_states = json.loads(states_file.read_text())
-    assert updated_states[url] == "Healthy"
+    assert updated_states[api_monitor.hash_url(url)] == "Healthy"
 
 
 def test_repeated_failed_does_not_send_duplicate_alert(tmp_path, monkeypatch):
@@ -254,15 +222,15 @@ def test_repeated_failed_does_not_send_duplicate_alert(tmp_path, monkeypatch):
 
     report_file = tmp_path / "api_report.json"
 
-    monkeypatch.setattr(api_test, "config_path", config_file)
-    monkeypatch.setattr(api_test, "states_path", states_file)
-    monkeypatch.setattr(api_test, "performance_states_path", performance_file)
-    monkeypatch.setattr(api_test, "report_path", report_file)
+    monkeypatch.setattr(api_monitor, "config_path", config_file)
+    monkeypatch.setattr(api_monitor, "states_path", states_file)
+    monkeypatch.setattr(api_monitor, "performance_states_path", performance_file)
+    monkeypatch.setattr(api_monitor, "report_path", report_file)
 
     monkeypatch.setattr(
-        api_test,
+        api_monitor,
         "check_api",
-        lambda url: {
+        lambda url, timeout: {
             "url": url,
             "status": None,
             "result": "Timeout",
@@ -274,19 +242,11 @@ def test_repeated_failed_does_not_send_duplicate_alert(tmp_path, monkeypatch):
 
     def mock_batch_alert(batch):
         alerts.extend(batch)
-        return {
-            "telegram": "success",
-            "email": "success"
-        }
+        return {"telegram": "success", "email": "success"}
 
+    monkeypatch.setattr(api_monitor, "create_and_send_batch_alert", mock_batch_alert)
 
-    monkeypatch.setattr(
-        api_test,
-        "create_and_send_batch_alert",
-        mock_batch_alert
-    )
-
-    api_test.main()
+    api_monitor.main()
 
     assert len(alerts) == 0
 
@@ -306,15 +266,15 @@ def test_repeated_slow_does_not_send_duplicate_alert(tmp_path, monkeypatch):
 
     report_file = tmp_path / "api_report.json"
 
-    monkeypatch.setattr(api_test, "config_path", config_file)
-    monkeypatch.setattr(api_test, "states_path", states_file)
-    monkeypatch.setattr(api_test, "performance_states_path", performance_file)
-    monkeypatch.setattr(api_test, "report_path", report_file)
+    monkeypatch.setattr(api_monitor, "config_path", config_file)
+    monkeypatch.setattr(api_monitor, "states_path", states_file)
+    monkeypatch.setattr(api_monitor, "performance_states_path", performance_file)
+    monkeypatch.setattr(api_monitor, "report_path", report_file)
 
     monkeypatch.setattr(
-        api_test,
+        api_monitor,
         "check_api",
-        lambda url: {
+        lambda url, timeout: {
             "url": url,
             "status": 200,
             "result": "Healthy",
@@ -326,19 +286,11 @@ def test_repeated_slow_does_not_send_duplicate_alert(tmp_path, monkeypatch):
 
     def mock_batch_alert(batch):
         alerts.extend(batch)
-        return {
-            "telegram": "success",
-            "email": "success"
-        }
+        return {"telegram": "success", "email": "success"}
 
+    monkeypatch.setattr(api_monitor, "create_and_send_batch_alert", mock_batch_alert)
 
-    monkeypatch.setattr(
-        api_test,
-        "create_and_send_batch_alert",
-        mock_batch_alert
-    )
-
-    api_test.main()
+    api_monitor.main()
 
     assert len(alerts) == 0
 
@@ -360,15 +312,15 @@ def test_failed_alert_delivery_does_not_save_states(tmp_path, monkeypatch):
 
     report_file = tmp_path / "api_report.json"
 
-    monkeypatch.setattr(api_test, "config_path", config_file)
-    monkeypatch.setattr(api_test, "states_path", states_file)
-    monkeypatch.setattr(api_test, "performance_states_path", performance_file)
-    monkeypatch.setattr(api_test, "report_path", report_file)
+    monkeypatch.setattr(api_monitor, "config_path", config_file)
+    monkeypatch.setattr(api_monitor, "states_path", states_file)
+    monkeypatch.setattr(api_monitor, "performance_states_path", performance_file)
+    monkeypatch.setattr(api_monitor, "report_path", report_file)
 
     monkeypatch.setattr(
-        api_test,
+        api_monitor,
         "check_api",
-        lambda url: {
+        lambda url, timeout: {
             "url": url,
             "status": None,
             "result": "Timeout",
@@ -377,7 +329,7 @@ def test_failed_alert_delivery_does_not_save_states(tmp_path, monkeypatch):
     )
 
     monkeypatch.setattr(
-        api_test,
+        api_monitor,
         "create_and_send_batch_alert",
         lambda alerts: {
             "telegram": "failed: Telegram unavailable",
@@ -385,7 +337,7 @@ def test_failed_alert_delivery_does_not_save_states(tmp_path, monkeypatch):
         },
     )
 
-    api_test.main()
+    api_monitor.main()
 
     saved_states = json.loads(states_file.read_text())
     saved_performance = json.loads(performance_file.read_text())

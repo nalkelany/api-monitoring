@@ -19,3 +19,24 @@ api_performance_states.json
 
 # IDE settings
 .vscode/
+
+# Runtime data
+/data/*.json
+/data/*.db
+
+# Test coverage
+.coverage
+htmlcov/
+
+# Python test cache
+.pytest_cache/
+
+# Generated project inventory
+project_files.txt
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Generated logs in manual tests
+manual_tests/**/*.log
