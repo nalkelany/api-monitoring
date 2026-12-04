@@ -1,87 +1,165 @@
-# API Monitoring
+# API Monitoring & Incident Intelligence
 
 ## Overview
 
-A Python application that monitors multiple API endpoints, classifies HTTP and connection errors, generates a JSON report, and stores monitoring results in a SQLite database.
+A Python-based API monitoring application that checks multiple API endpoints, measures response times, detects failures and state changes, generates monitoring reports, and sends alerts through email and Telegram.
+
+The application also stores monitoring data in JSON files and SQLite, providing a foundation for historical analysis and visualization through Grafana.
 
 ## Features
 
-- Monitors multiple API endpoints using HTTP requests.
-- Handles HTTP errors, timeouts, and connection failures.
-- Loads API URLs from an external JSON configuration file.
-- Validates configuration structure and URL format.
-- Generates a summary of healthy and failed endpoints.
-- Saves monitoring results, summary, and UTC timestamp to a JSON report.
-- Stores monitoring results in a SQLite database.
-- Groups and counts error categories using SQL queries.
-
-## Requirements
-
-- Python 3
-- `requests` library
-- SQLite (included with standard Python installations)
+- **API Monitoring:** Checks multiple API endpoints using HTTP requests.
+- **Configuration Validation:** Validates configuration structure, required values, and URL formats.
+- **Error Classification:** Identifies HTTP errors, timeouts, connection failures, and other request-related errors.
+- **Response Time Monitoring:** Measures API response times and identifies slow responses.
+- **State Management:** Tracks API health states and detects state transitions.
+- **Performance Tracking:** Monitors changes in API response performance.
+- **Alerting:** Sends batch notifications through email and Telegram.
+- **Reporting:** Generates JSON reports containing monitoring results, summaries, and UTC timestamps.
+- **Data Persistence:** Stores monitoring states and results in JSON files and SQLite.
+- **Security:** Redacts sensitive URL information in logs and supports URL hashing.
+- **Logging:** Provides structured logging with log rotation.
+- **Testing:** Includes automated unit and integration tests.
+- **Containerization:** Supports Docker and Docker Compose.
+- **Visualization:** Supports Grafana integration using an SQLite data source.
 
 ## Project Structure
 
-- `api_test.py` — Main application and API monitoring logic.
-- `config.json` — API endpoints configuration.
-- `setup_db.py` — Creates and updates the SQLite database using the generated report.
-- `README.md` — Project documentation.
-- `api_report.json` — Generated monitoring report.
-- `api_monitoring.db` — Generated SQLite database.
+```text
+api-monitoring/
+│
+├── .github/
+│   └── workflows/
+│       └── run-tests.yml
+│
+├── api_observer/
+│   ├── api_checker.py
+│   ├── report_generator.py
+│   └── response_time.py
+│
+├── app_configuration/
+│   ├── config_loader.py
+│   ├── config_validator.py
+│   └── url_validator.py
+│
+├── data/
+│   └── .gitkeep
+│
+├── data_persistence/
+│   ├── database_updater.py
+│   └── json_storage.py
+│
+├── grafana/
+│   └── docker-compose.yaml
+│
+├── log/
+│
+├── notification_engine/
+│   ├── alert_manager.py
+│   ├── email_alert.py
+│   └── telegram_alert.py
+│
+├── runtime_state/
+│   ├── state_manager.py
+│   └── state_transitions.py
+│
+├── security_utilities/
+│   └── url_security.py
+│
+├── system_observability/
+│   └── logging_setup.py
+│
+├── tests/
+│
+├── api_monitor.py
+├── compose.yaml
+├── config.json
+├── Dockerfile
+├── requirements.txt
+├── requirements-dev.txt
+├── .dockerignore
+├── .gitignore
+└── README.md
+```
 
-The JSON report and SQLite database are generated files and are excluded from version control through `.gitignore`.
+Generated reports, state files, database files, and logs are stored in `data/` and `log/` and are excluded from version control.
+
+## Requirements
+
+- Python 3.14
+- pip
+- Docker and Docker Compose (optional)
+- Git
 
 ## Installation
 
-Install the required dependency:
+### 1. Clone the repository
 
 ```bash
-pip install requests
+git clone https://github.com/nalkelany/api-monitoring.git
+cd api-monitoring
 ```
 
-## Usage
-
-### 1. Configure API endpoints
-
-Edit `config.json` and add the API URLs you want to monitor.
-
-### 2. Run API monitoring
+### 2. Create a virtual environment
 
 ```bash
-python api_test.py
+python -m venv .venv
 ```
 
-This generates `api_report.json` containing the monitoring results and summary.
+Activate it on Windows PowerShell:
 
-### 3. Store results in SQLite
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
+
+For application runtime:
 
 ```bash
-python setup_db.py
+python -m pip install -r requirements.txt
 ```
 
-This creates or updates `api_monitoring.db` using the generated report and displays a summary of error categories.
+For development and testing:
 
-## Error Categories
+```bash
+python -m pip install -r requirements-dev.txt
+```
 
-- `Healthy` — The API request completed successfully.
-- `HTTP Error` — The server returned an unsuccessful HTTP status.
-- `Timeout` — The request exceeded the configured timeout.
-- `Connection Failed` — A connection could not be established.
-- `Request Failed` — Another request-related error occurred.
+## Configuration
 
-## Technologies
+### API Monitoring Configuration
 
-- Python
-- Requests
-- JSON
-- SQLite
-- SQL
-- Git and GitHub
+Edit `config.json` to configure API endpoints and monitoring parameters.
 
-## Future Improvements
+Example:
 
-- Schedule periodic monitoring.
-- Add automated tests.
-- Add logging and historical performance tracking.
-- Containerize the application with Docker.
+```json
+{
+    "urls": [
+        "https://jsonplaceholder.typicode.com/users",
+        "https://httpbin.org/delay/10"
+    ],
+    "timeout": 2,
+    "slow_response_threshold_ms": 1000,
+    "logging": {
+        "level": "INFO",
+        "format": "%(asctime)s | %(levelname)s | %(message)s",
+        "date_format": "%Y-%m-%d %H:%M:%S",
+        "log_file": "log/api_monitor.log",
+        "max_bytes": 5242880,
+        "backup_count": 5
+    }
+}
+```
+
+### Environment Variables
+
+Create a `.env` file in the project root for notification credentials.
+
+Configure the required values for:
+
+- Telegram bot token and chat ID.
+- Email account and application password.
+
+**Security
