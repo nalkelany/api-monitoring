@@ -146,7 +146,7 @@ def run_monitoring_cycle(urls, timeout, slow_response_threshold_ms):
             result["result"],
             result["status"],
             result.get("response_time_ms", "N/A"),
-            result["url"],
+            redact_url(result["url"]),
         )
 
     return results, alerts, api_states, performance_states
@@ -169,6 +169,9 @@ def generate_and_save_report(results, slow_response_threshold_ms):
 
     except OSError as error:
         logging.exception("Failed to save API report: %s", error)
+        return False
+
+    return True
 
 
 def main():
@@ -177,13 +180,13 @@ def main():
     config_data = load_monitoring_config()
 
     if config_data is None:
-        return
+        return 1
 
     urls, timeout, slow_response_threshold_ms = config_data
 
     for url in urls:
         if not is_valid_url(url):
-            logging.error("Invalid URL configured: %s", url)
+            logging.error("Invalid URL configured: %s", redact_url(url))
             return
 
     results, alerts, api_states, performance_states = run_monitoring_cycle(
@@ -194,9 +197,14 @@ def main():
 
     process_alerts(alerts, api_states, performance_states)
 
-    generate_and_save_report(results, slow_response_threshold_ms)
+    report_saved = generate_and_save_report(
+        results,
+        slow_response_threshold_ms,
+    )
+
+    return 0 if report_saved else 1
 
 
 if __name__ == "__main__":
     setup_logging()
-    main()
+    raise SystemExit(main())

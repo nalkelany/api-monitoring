@@ -2,6 +2,7 @@ import logging
 from .telegram_alert import send_telegram_alert
 from .email_alert import send_email_alert
 from datetime import datetime
+from security_utilities.url_security import redact_url
 
 
 def format_alert(alert_type, url, status, response_time_ms):
@@ -10,7 +11,7 @@ def format_alert(alert_type, url, status, response_time_ms):
 
     alert_message = (
         f"[{alert_type}]\n\n"
-        f"URL: {url}\n"
+        f"URL: {redact_url(url)}\n"
         f"Status: {status}\n"
         f"Response Time: {response_time_ms} ms\n"
         f"Time: {timestamp}"
@@ -28,16 +29,28 @@ def send_alert(subject, message):
         results["telegram"] = "success"
 
     except Exception as error:
-        logging.exception("Failed to send Telegram alert.")
-        results["telegram"] = f"failed: {error}"
+        error_type = type(error).__name__
+
+        logging.error(
+            "Failed to send Telegram alert (%s).",
+            error_type,
+        )
+
+        results["telegram"] = f"failed: {error_type}"
 
     try:
         send_email_alert(subject, message)
         results["email"] = "success"
 
     except Exception as error:
-        logging.exception("Failed to send Email alert.")
-        results["email"] = f"failed: {error}"
+        error_type = type(error).__name__
+
+        logging.error(
+            "Failed to send Email alert (%s).",
+            error_type,
+        )
+
+        results["email"] = f"failed: {error_type}"
 
     return results
 
@@ -67,7 +80,7 @@ def create_and_send_batch_alert(alerts):
         message_parts.extend(
             [
                 f"{index}. {alert['alert_type']}",
-                f"URL: {alert['url']}",
+                f"URL: {redact_url(alert['url'])}",
                 f"Status: {alert['status']}",
                 f"Response Time: {alert['response_time_ms']} ms",
                 "",

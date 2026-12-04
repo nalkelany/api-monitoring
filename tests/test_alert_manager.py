@@ -2,6 +2,7 @@ import notification_engine.alert_manager as alert_manager
 from notification_engine.alert_manager import create_and_send_batch_alert
 from notification_engine.alert_manager import send_alert, format_alert
 
+
 def test_batch_alert_sends_one_message_to_each_channel(monkeypatch):
 
     alerts = [
@@ -101,8 +102,8 @@ def test_both_channels_fail(monkeypatch):
 
     result = send_alert("Test Subject", "Test Message")
 
-    assert result["telegram"] == "failed: Telegram error"
-    assert result["email"] == "failed: Email error"
+    assert result["telegram"] == "failed: Exception"
+    assert result["email"] == "failed: Exception"
 
 
 def test_telegram_succeeds_when_email_fails(monkeypatch):
@@ -124,7 +125,7 @@ def test_telegram_succeeds_when_email_fails(monkeypatch):
     result = send_alert("Test Subject", "Test Message")
 
     assert result["telegram"] == "success"
-    assert result["email"] == "failed: Email error"
+    assert result["email"] == "failed: Exception"
 
 
 def test_format_alert_contains_expected_fields():
@@ -238,3 +239,91 @@ def test_create_and_send_alert(monkeypatch):
     assert "Connection Failed" in captured["message"]
     assert "1500 ms" in captured["message"]
     assert result == {"telegram": "success", "email": "success"}
+
+
+def test_send_alert_does_not_log_sensitive_exception(caplog):
+    secret = "test-secret-token"
+
+    def mock_telegram(message):
+        raise Exception(f"Request failed: {secret}")
+
+    def mock_email(subject, message):
+        raise Exception(f"Email failed: {secret}")
+
+    import pytest
+
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setattr(
+            alert_manager,
+            "send_telegram_alert",
+            mock_telegram,
+        )
+        monkeypatch.setattr(
+            alert_manager,
+            "send_email_alert",
+            mock_email,
+        )
+
+        result = send_alert("Test", "Message")
+
+    assert secret not in caplog.text
+    assert secret not in str(result)
+
+    assert result == {
+        "telegram": "failed: Exception",
+        "email": "failed: Exception",
+    }
+
+
+def test_format_alert_redacts_sensitive_url():
+    message = format_alert(
+        "API Down",
+        "https://example.com/api?token=secret123",
+        "Connection Failed",
+        1500,
+    )
+
+    assert "secret123" not in message
+    assert "token=%2A%2A%2A" in message
+
+
+def test_batch_alert_redacts_sensitive_urls(monkeypatch):
+    captured = {}
+
+    def mock_send_alert(subject, message):
+        captured["message"] = message
+        return {"telegram": "success", "email": "success"}
+
+    monkeypatch.setattr(
+        alert_manager,
+        "send_alert",
+        mock_send_alert,
+    )
+
+    alerts = [
+        {
+            "alert_type": "API Down",
+            "url": "https://example.com?token=secret123",
+            "status": "Failed",
+            "response_time_ms": 1500,
+        }
+    ]
+
+    create_and_send_batch_alert(alerts)
+
+    assert "secret123" not in captured["message"]
+    assert "token=%2A%2A%2A" in captured["message"]
+
+
+def test_format_alert_redacts_sensitive_path_token():
+    url = "https://example.com/api/token/secret-value"
+
+    message = format_alert(
+        "API_FAILURE",
+        url,
+        "failed",
+        1200,
+    )
+
+    assert "secret-value" not in message
+    assert "/api/token/***" in message

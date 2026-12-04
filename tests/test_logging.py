@@ -337,3 +337,52 @@ def test_setup_logging_success(monkeypatch, tmp_path, capsys):
 
     finally:
         logging.shutdown()
+
+
+def test_setup_logging_rejects_path_outside_base_dir(monkeypatch, tmp_path):
+    config_file = tmp_path / "config.json"
+
+    config = copy.deepcopy(VALID_LOGGING_CONFIG)
+    config["log_file"] = "../outside.log"
+
+    config_file.write_text(
+        json.dumps({"logging": config}),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr("logging_setup.CONFIG_PATH", config_file)
+    monkeypatch.setattr("logging_setup.BASE_DIR", tmp_path)
+
+    with pytest.raises(ValueError, match="inside the project directory"):
+        setup_logging()
+
+
+def test_log_rotation_preserves_all_entries(tmp_path):
+    log_file = tmp_path / "rotation_integrity.log"
+
+    handler = CustomRotatingFileHandler(
+        log_file,
+        maxBytes=80,
+        backupCount=20,
+        encoding="utf-8",
+    )
+
+    logger = logging.getLogger("test_rotation_integrity")
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    logger.addHandler(handler)
+
+    try:
+        for i in range(20):
+            logger.info("Unique log entry number %s", i)
+    finally:
+        handler.flush()
+        logger.removeHandler(handler)
+        handler.close()
+
+    log_files = list(tmp_path.glob("rotation_integrity*.log"))
+
+    all_content = "\n".join(file.read_text(encoding="utf-8") for file in log_files)
+
+    for i in range(20):
+        assert f"Unique log entry number {i}" in all_content

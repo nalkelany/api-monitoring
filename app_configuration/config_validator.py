@@ -47,4 +47,7 @@ def validate_config_structure(config):
     if not all(isinstance(url, str) for url in urls):
         raise ValueError("All URLs must be strings.")
 
+    if len(urls) != len(set(urls)):
+        raise ValueError("Duplicate URLs found in config.json.")
+
     return urls

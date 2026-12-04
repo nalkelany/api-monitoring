@@ -1,6 +1,5 @@
 import hashlib
-from urllib.parse import urlparse, parse_qsl, urlencode
-
+from urllib.parse import urlparse, parse_qsl, urlencode, unquote
 
 def hash_url(url):
     return hashlib.sha256(url.encode("utf-8")).hexdigest()
@@ -42,8 +41,17 @@ def redact_url(url):
     # Redact the entire fragment
     safe_fragment = "***" if parsed_url.fragment else ""
 
+    path_segments = parsed_url.path.split("/")
+
+    for index, segment in enumerate(path_segments[:-1]):
+        if unquote(segment).lower() in sensitive_params:
+            path_segments[index + 1] = "***"
+
+    safe_path = "/".join(path_segments)
+
     return parsed_url._replace(
         netloc=safe_netloc,
+        path=safe_path,
         query=safe_query,
         fragment=safe_fragment,
     ).geturl()

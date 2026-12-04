@@ -1,5 +1,6 @@
 import json
 import logging
+
 from app_configuration.url_validator import is_valid_url
 from security_utilities.url_security import hash_url
 from data_persistence.json_storage import save_json_atomic

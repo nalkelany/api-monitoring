@@ -128,7 +128,13 @@ def setup_logging():
     except KeyError as error:
         raise RuntimeError(f"Missing logging configuration key: {error}")
 
-    log_path = BASE_DIR / logging_config["log_file"]
+    log_path = (BASE_DIR / logging_config["log_file"]).resolve()
+
+    try:
+        log_path.relative_to(BASE_DIR.resolve())
+    except ValueError:
+        raise ValueError("Log file must be inside the project directory.")
+
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
     file_handler = CustomRotatingFileHandler(
