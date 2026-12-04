@@ -1,11 +1,12 @@
 import json
 import logging
 import os
+from datetime import datetime
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
-from datetime import datetime
 
-BASE_DIR = Path(__file__).resolve().parent
+
+BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_PATH = BASE_DIR / "config.json"
 
 
@@ -75,10 +76,7 @@ def validate_logging_config(config):
 
     valid_levels = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 
-    if (
-        not isinstance(config["level"], str)
-        or config["level"] not in valid_levels
-    ):
+    if not isinstance(config["level"], str) or config["level"] not in valid_levels:
         raise ValueError("Invalid logging level.")
 
     for key in ("format", "date_format", "log_file"):
