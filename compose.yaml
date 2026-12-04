@@ -7,11 +7,11 @@ services:
       - ./data:/app/data
       - ./log:/app/log
 
-  database:
+  database-updater:
     build: .
     volumes:
       - ./data:/app/data
-    command: ["python", "setup_db.py"]
+    command: ["python", "-m", "data_persistence.database_updater"]
     depends_on:
       api-monitoring:
         condition: service_completed_successfully

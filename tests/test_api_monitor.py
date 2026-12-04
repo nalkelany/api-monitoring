@@ -1,21 +1,25 @@
-import pytest
-import json
-import api_observer.api_checker
-import runpy
 import api_monitor
+import json
 import logging
-import logging_setup
+import pytest
+import runpy
+import api_observer.api_checker
 import app_configuration.config_loader
-import runtime_state.state_manager
 import data_persistence.json_storage
+import runtime_state.state_manager
+
 
 from io import StringIO
 from unittest.mock import patch
-from api_monitor import process_alerts
-from api_monitor import load_api_states, load_performance_states
-from api_monitor import main
-from api_monitor import hash_url
-from api_monitor import run_monitoring_cycle
+from api_monitor import (
+    main,
+    process_alerts,
+    load_api_states,
+    load_performance_states,
+    run_monitoring_cycle,
+    hash_url,
+)
+from system_observability import logging_setup
 
 
 @pytest.mark.parametrize(

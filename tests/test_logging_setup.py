@@ -2,9 +2,12 @@ import logging
 import pytest
 import copy
 import json
-from logging_setup import CustomRotatingFileHandler
-from logging_setup import validate_logging_config
-from logging_setup import setup_logging
+
+from system_observability.logging_setup import (
+    CustomRotatingFileHandler,
+    validate_logging_config,
+    setup_logging,
+)
 
 
 def test_log_rotation_backup_retention(tmp_path):
@@ -50,7 +53,7 @@ def test_log_rotation_recovers_after_os_replace_failure(tmp_path, monkeypatch):
     def mock_replace(source, destination):
         raise OSError("Simulated rotation failure")
 
-    monkeypatch.setattr("logging_setup.os.replace", mock_replace)
+    monkeypatch.setattr("system_observability.logging_setup.os.replace", mock_replace)
 
     try:
         with pytest.raises(OSError, match="Simulated rotation failure"):
@@ -80,7 +83,7 @@ def test_log_rotation_reopen_failure(tmp_path, monkeypatch):
     def mock_open():
         raise OSError("Reopen failed")
 
-    monkeypatch.setattr("logging_setup.os.replace", mock_replace)
+    monkeypatch.setattr("system_observability.logging_setup.os.replace", mock_replace)
     monkeypatch.setattr(handler, "_open", mock_open)
 
     try:
@@ -158,7 +161,9 @@ def test_validate_logging_config_zero_backup_count():
 def test_setup_logging_missing_config(monkeypatch, tmp_path):
     missing_config = tmp_path / "missing_config.json"
 
-    monkeypatch.setattr("logging_setup.CONFIG_PATH", missing_config)
+    monkeypatch.setattr(
+        "system_observability.logging_setup.CONFIG_PATH", missing_config
+    )
 
     with pytest.raises(RuntimeError, match="Configuration file not found"):
         setup_logging()
@@ -168,7 +173,7 @@ def test_setup_logging_invalid_json(monkeypatch, tmp_path):
     config_file = tmp_path / "config.json"
     config_file.write_text("{invalid json", encoding="utf-8")
 
-    monkeypatch.setattr("logging_setup.CONFIG_PATH", config_file)
+    monkeypatch.setattr("system_observability.logging_setup.CONFIG_PATH", config_file)
 
     with pytest.raises(RuntimeError, match="Invalid JSON configuration"):
         setup_logging()
@@ -181,7 +186,7 @@ def test_setup_logging_missing_logging_section(monkeypatch, tmp_path):
         encoding="utf-8",
     )
 
-    monkeypatch.setattr("logging_setup.CONFIG_PATH", config_file)
+    monkeypatch.setattr("system_observability.logging_setup.CONFIG_PATH", config_file)
 
     with pytest.raises(RuntimeError, match="Missing logging configuration key"):
         setup_logging()
@@ -192,7 +197,7 @@ def test_setup_logging_directory_creation_failure(monkeypatch, tmp_path):
     config = {"logging": VALID_LOGGING_CONFIG}
     config_file.write_text(json.dumps(config), encoding="utf-8")
 
-    monkeypatch.setattr("logging_setup.CONFIG_PATH", config_file)
+    monkeypatch.setattr("system_observability.logging_setup.CONFIG_PATH", config_file)
 
     def mock_mkdir(*args, **kwargs):
         raise PermissionError("Access denied")
@@ -208,9 +213,9 @@ def test_setup_logging_file_creation_failure(monkeypatch, tmp_path):
     config = {"logging": VALID_LOGGING_CONFIG}
     config_file.write_text(json.dumps(config), encoding="utf-8")
 
-    monkeypatch.setattr("logging_setup.CONFIG_PATH", config_file)
+    monkeypatch.setattr("system_observability.logging_setup.CONFIG_PATH", config_file)
     monkeypatch.setattr(
-        "logging_setup.CustomRotatingFileHandler",
+        "system_observability.logging_setup.CustomRotatingFileHandler",
         lambda *args, **kwargs: (_ for _ in ()).throw(
             PermissionError("File access denied")
         ),
@@ -232,7 +237,7 @@ def test_setup_logging_invalid_root_structure(monkeypatch, tmp_path, invalid_con
     config_file = tmp_path / "config.json"
     config_file.write_text(json.dumps(invalid_config), encoding="utf-8")
 
-    monkeypatch.setattr("logging_setup.CONFIG_PATH", config_file)
+    monkeypatch.setattr("system_observability.logging_setup.CONFIG_PATH", config_file)
 
     with pytest.raises(ValueError, match="Configuration root must be a JSON object"):
         setup_logging()
@@ -255,7 +260,7 @@ def test_setup_logging_invalid_logging_structure(
         encoding="utf-8",
     )
 
-    monkeypatch.setattr("logging_setup.CONFIG_PATH", config_file)
+    monkeypatch.setattr("system_observability.logging_setup.CONFIG_PATH", config_file)
 
     with pytest.raises(ValueError, match="Logging configuration must be a JSON object"):
         setup_logging()
@@ -272,7 +277,7 @@ def test_setup_logging_invalid_format(monkeypatch, tmp_path):
         encoding="utf-8",
     )
 
-    monkeypatch.setattr("logging_setup.CONFIG_PATH", config_file)
+    monkeypatch.setattr("system_observability.logging_setup.CONFIG_PATH", config_file)
 
     with pytest.raises(ValueError):
         setup_logging()
@@ -318,8 +323,8 @@ def test_setup_logging_success(monkeypatch, tmp_path, capsys):
         encoding="utf-8",
     )
 
-    monkeypatch.setattr("logging_setup.CONFIG_PATH", config_file)
-    monkeypatch.setattr("logging_setup.BASE_DIR", tmp_path)
+    monkeypatch.setattr("system_observability.logging_setup.CONFIG_PATH", config_file)
+    monkeypatch.setattr("system_observability.logging_setup.BASE_DIR", tmp_path)
 
     try:
         setup_logging()
@@ -350,8 +355,8 @@ def test_setup_logging_rejects_path_outside_base_dir(monkeypatch, tmp_path):
         encoding="utf-8",
     )
 
-    monkeypatch.setattr("logging_setup.CONFIG_PATH", config_file)
-    monkeypatch.setattr("logging_setup.BASE_DIR", tmp_path)
+    monkeypatch.setattr("system_observability.logging_setup.CONFIG_PATH", config_file)
+    monkeypatch.setattr("system_observability.logging_setup.BASE_DIR", tmp_path)
 
     with pytest.raises(ValueError, match="inside the project directory"):
         setup_logging()

@@ -13,11 +13,11 @@ from app_configuration.config_validator import (
 )
 from app_configuration.url_validator import is_valid_url
 from data_persistence.json_storage import save_json_atomic
-from logging_setup import setup_logging
 from notification_engine.alert_manager import create_and_send_batch_alert
 from runtime_state import state_manager
 from runtime_state.state_transitions import process_state_transition
 from security_utilities.url_security import hash_url, redact_url
+from system_observability.logging_setup import setup_logging
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"

@@ -1,11 +1,14 @@
-import importlib
-import pathlib
 import builtins
+import importlib
+import json
+import pathlib
+import pytest
 import sqlite3
-import setup_db
+
+from data_persistence import database_updater
 
 
-def test_import_setup_db_has_no_side_effects(monkeypatch):
+def test_import_database_updater_has_no_side_effects(monkeypatch):
 
     def unexpected_call(*args, **kwargs):
         raise AssertionError("Unexpected operation during import")
@@ -14,13 +17,10 @@ def test_import_setup_db_has_no_side_effects(monkeypatch):
     monkeypatch.setattr(builtins, "open", unexpected_call)
     monkeypatch.setattr(sqlite3, "connect", unexpected_call)
 
-    importlib.reload(setup_db)
+    importlib.reload(database_updater)
 
 
-def test_setup_db_does_not_duplicate_records(monkeypatch, tmp_path):
-    import json
-    import sqlite3
-    import setup_db
+def test_database_updater_does_not_duplicate_records(monkeypatch, tmp_path):
 
     data_dir = tmp_path / "data"
     report_path = data_dir / "api_report.json"
@@ -43,12 +43,11 @@ def test_setup_db_does_not_duplicate_records(monkeypatch, tmp_path):
 
     report_path.write_text(json.dumps(report))
 
-    monkeypatch.setattr(setup_db, "DATA_DIR", data_dir)
-    monkeypatch.setattr(setup_db, "report_path", report_path)
-    monkeypatch.setattr(setup_db, "db_path", db_path)
+    monkeypatch.setattr(database_updater, "DATA_DIR", data_dir)
+    monkeypatch.setattr(database_updater, "report_path", report_path)
+    monkeypatch.setattr(database_updater, "db_path", db_path)
 
-    setup_db.main()
-    setup_db.main()
+    database_updater.main()
 
     with sqlite3.connect(db_path) as connection:
         count = connection.execute("SELECT COUNT(*) FROM api_results").fetchone()[0]
@@ -56,11 +55,7 @@ def test_setup_db_does_not_duplicate_records(monkeypatch, tmp_path):
     assert count == 1
 
 
-def test_setup_db_rolls_back_on_insert_failure(monkeypatch, tmp_path):
-    import json
-    import sqlite3
-    import pytest
-    import setup_db
+def test_database_updater_rolls_back_on_insert_failure(monkeypatch, tmp_path):
 
     data_dir = tmp_path / "data"
     data_dir.mkdir()
@@ -103,12 +98,12 @@ def test_setup_db_rolls_back_on_insert_failure(monkeypatch, tmp_path):
 
     report_path.write_text(json.dumps(report))
 
-    monkeypatch.setattr(setup_db, "DATA_DIR", data_dir)
-    monkeypatch.setattr(setup_db, "report_path", report_path)
-    monkeypatch.setattr(setup_db, "db_path", db_path)
+    monkeypatch.setattr(database_updater, "DATA_DIR", data_dir)
+    monkeypatch.setattr(database_updater, "report_path", report_path)
+    monkeypatch.setattr(database_updater, "db_path", db_path)
 
     with pytest.raises(sqlite3.IntegrityError):
-        setup_db.main()
+        database_updater.main()
 
     with sqlite3.connect(db_path) as connection:
         count = connection.execute("SELECT COUNT(*) FROM api_results").fetchone()[0]
