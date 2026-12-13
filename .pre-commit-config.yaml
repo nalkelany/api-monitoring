@@ -1,0 +1,14 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: Ruff
+        entry: python -m ruff check .
+        language: system
+        pass_filenames: false
+
+      - id: pytest-coverage
+        name: Pytest with Coverage
+        entry: python -m pytest --cov=api_monitor --cov=api_observer --cov=app_configuration --cov=data_persistence --cov=notification_engine --cov=runtime_state --cov=security_utilities --cov=system_observability --cov-report=term-missing --cov-fail-under=95
+        language: system
+        pass_filenames: false
