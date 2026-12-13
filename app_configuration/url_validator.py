@@ -2,6 +2,15 @@ from urllib.parse import urlparse
 
 
 def is_valid_url(url):
+    """Validate whether a URL uses HTTP or HTTPS and has a valid host and port.
+
+    Args:
+        url (str): URL to validate.
+
+    Returns:
+        bool: True if the URL is valid, otherwise False.
+    """
+
     if not isinstance(url, str) or not url:
         return False
 

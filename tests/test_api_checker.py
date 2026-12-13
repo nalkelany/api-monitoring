@@ -1,7 +1,7 @@
-import requests
-import pytest
-
 from unittest.mock import Mock, patch
+
+import requests
+
 from api_observer.api_checker import check_api
 
 

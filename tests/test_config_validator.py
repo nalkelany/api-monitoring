@@ -54,7 +54,7 @@ def test_validate_config_rejects_invalid_numbers(key, value, error_message):
 
 @pytest.mark.parametrize("config", [None, [], "invalid", 123])
 def test_validate_config_rejects_non_dictionary(config):
-    with pytest.raises(ValueError, match="dictionary"):
+    with pytest.raises(TypeError, match="dictionary"):
         validate_config(config)
 
 
@@ -117,8 +117,4 @@ def test_validate_config_missing_keys(config):
     timeout, threshold = validate_config(config)
 
     assert timeout == 2 if "timeout" not in config else timeout == 5
-    assert (
-        threshold == 1000
-        if "slow_response_threshold_ms" in config
-        else threshold == 1000
-    )
+    assert threshold == 1000

@@ -1,12 +1,13 @@
-import logging
-import pytest
 import copy
 import json
+import logging
+
+import pytest
 
 from system_observability.logging_setup import (
     CustomRotatingFileHandler,
-    validate_logging_config,
     setup_logging,
+    validate_logging_config,
 )
 
 
@@ -329,7 +330,8 @@ def test_setup_logging_success(monkeypatch, tmp_path, capsys):
     try:
         setup_logging()
 
-        logging.info("Logging setup test message")
+        logger = logging.getLogger("test_logging_setup")
+        logger.info("Logging setup test message")
 
         for handler in logging.getLogger().handlers:
             handler.flush()

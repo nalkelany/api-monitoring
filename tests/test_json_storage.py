@@ -1,9 +1,9 @@
 import json
-import pytest
-
 from pathlib import Path
 from unittest.mock import patch
-from api_monitor import save_json_atomic
+
+import pytest
+
 from data_persistence.json_storage import save_json_atomic
 
 
@@ -29,7 +29,7 @@ def test_save_json_atomic_preserves_original_on_failure(tmp_path, monkeypatch):
     def mock_replace(source, destination):
         raise OSError("Simulated write failure")
 
-    monkeypatch.setattr("api_monitor.os.replace", mock_replace)
+    monkeypatch.setattr("data_persistence.json_storage.os.replace", mock_replace)
 
     with pytest.raises(OSError, match="Simulated write failure"):
         save_json_atomic(file_path, {"status": "Failed"})
@@ -52,7 +52,7 @@ def test_save_json_atomic_temp_cleanup_error(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Path, "unlink", mock_unlink)
 
-    with patch("api_monitor.logging.warning") as mock_log:
+    with patch("data_persistence.json_storage.logger.warning") as mock_log:
         save_json_atomic(report_path, {"status": "Healthy"})
 
     assert report_path.exists()

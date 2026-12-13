@@ -1,6 +1,9 @@
-import notification_engine.alert_manager as alert_manager
-from notification_engine.alert_manager import create_and_send_batch_alert
-from notification_engine.alert_manager import send_alert, format_alert
+from notification_engine import alert_manager
+from notification_engine.alert_manager import (
+    create_and_send_batch_alert,
+    format_alert,
+    send_alert,
+)
 
 
 def test_batch_alert_sends_one_message_to_each_channel(monkeypatch):
@@ -86,10 +89,10 @@ def test_empty_batch_does_not_send_alerts(monkeypatch):
 
 def test_both_channels_fail(monkeypatch):
     def mock_telegram(message):
-        raise Exception("Telegram error")
+        raise RuntimeError("Telegram error")
 
     def mock_email(subject, message):
-        raise Exception("Email error")
+        raise RuntimeError("Email error")
 
     monkeypatch.setattr(
         "notification_engine.alert_manager.send_telegram_alert",
@@ -102,8 +105,8 @@ def test_both_channels_fail(monkeypatch):
 
     result = send_alert("Test Subject", "Test Message")
 
-    assert result["telegram"] == "failed: Exception"
-    assert result["email"] == "failed: Exception"
+    assert result["telegram"] == "failed: RuntimeError"
+    assert result["email"] == "failed: RuntimeError"
 
 
 def test_telegram_succeeds_when_email_fails(monkeypatch):
@@ -111,7 +114,7 @@ def test_telegram_succeeds_when_email_fails(monkeypatch):
         return None
 
     def mock_email(subject, message):
-        raise Exception("Email error")
+        raise RuntimeError("Email error")
 
     monkeypatch.setattr(
         "notification_engine.alert_manager.send_telegram_alert",
@@ -125,7 +128,7 @@ def test_telegram_succeeds_when_email_fails(monkeypatch):
     result = send_alert("Test Subject", "Test Message")
 
     assert result["telegram"] == "success"
-    assert result["email"] == "failed: Exception"
+    assert result["email"] == "failed: RuntimeError"
 
 
 def test_format_alert_contains_expected_fields():
@@ -245,10 +248,10 @@ def test_send_alert_does_not_log_sensitive_exception(caplog):
     secret = "test-secret-token"
 
     def mock_telegram(message):
-        raise Exception(f"Request failed: {secret}")
+        raise RuntimeError(f"Request failed: {secret}")
 
     def mock_email(subject, message):
-        raise Exception(f"Email failed: {secret}")
+        raise RuntimeError(f"Email failed: {secret}")
 
     import pytest
 
@@ -270,8 +273,8 @@ def test_send_alert_does_not_log_sensitive_exception(caplog):
     assert secret not in str(result)
 
     assert result == {
-        "telegram": "failed: Exception",
-        "email": "failed: Exception",
+        "telegram": "failed: RuntimeError",
+        "email": "failed: RuntimeError",
     }
 
 

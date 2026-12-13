@@ -1,11 +1,10 @@
-import requests
-import os
 import json
 import logging
+from datetime import UTC, datetime
 from pathlib import Path
-from datetime import datetime, timezone
-from api_observer.report_generator import generate_report
+
 from api_observer.api_checker import check_api
+from api_observer.report_generator import generate_report
 from app_configuration.config_loader import load_config
 from app_configuration.config_validator import (
     validate_config,
@@ -16,8 +15,10 @@ from data_persistence.json_storage import save_json_atomic
 from notification_engine.alert_manager import create_and_send_batch_alert
 from runtime_state import state_manager
 from runtime_state.state_transitions import process_state_transition
-from security_utilities.url_security import hash_url, redact_url
+from security_utilities.url_security import redact_url
 from system_observability.logging_setup import setup_logging
+
+logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
@@ -37,6 +38,8 @@ VALID_API_STATES = {
 
 
 def load_api_states():
+    """Load persisted API states, returning an empty dictionary if unavailable."""
+
     return state_manager.load_api_states(
         states_path,
         VALID_API_STATES,
@@ -44,12 +47,16 @@ def load_api_states():
 
 
 def load_performance_states():
+    """Load persisted API performance states."""
+
     return state_manager.load_performance_states(
         performance_states_path,
     )
 
 
 def save_performance_states(states):
+    """Persist the current API performance states."""
+
     state_manager.save_performance_states(
         performance_states_path,
         states,
@@ -57,6 +64,8 @@ def save_performance_states(states):
 
 
 def save_api_states(states):
+    """Persist the current API availability states."""
+
     state_manager.save_api_states(
         states_path,
         states,
@@ -64,16 +73,17 @@ def save_api_states(states):
 
 
 def process_alerts(alerts, api_states, performance_states):
+    """Send batch alerts and persist states according to delivery results."""
 
     if alerts:
         try:
             alert_results = create_and_send_batch_alert(alerts)
 
         except Exception:
-            logging.exception("Unexpected error while sending batch alerts.")
+            logger.exception("Unexpected error while sending batch alerts.")
             return
 
-        logging.info("Batch alert results: %s", alert_results)
+        logger.info("Batch alert results: %s", alert_results)
 
         delivery_success = any(result == "success" for result in alert_results.values())
 
@@ -82,7 +92,7 @@ def process_alerts(alerts, api_states, performance_states):
             save_performance_states(performance_states)
 
         else:
-            logging.error("All alert channels failed. States were not saved.")
+            logger.error("All alert channels failed. States were not saved.")
 
     else:
         save_api_states(api_states)
@@ -90,37 +100,46 @@ def process_alerts(alerts, api_states, performance_states):
 
 
 def load_monitoring_config():
+    """Load and validate monitoring configuration.
+
+    Returns:
+        tuple | None: URLs, timeout, and slow-response threshold,
+        or None if configuration loading or validation fails.
+    """
+
     try:
         config = load_config(config_path)
         urls = validate_config_structure(config)
 
     except FileNotFoundError:
-        logging.error("config.json not found.")
+        logger.error("config.json not found.")
         return None
 
     except OSError as error:
-        logging.error("Failed to access config.json: %s", error)
+        logger.error("Failed to access config.json: %s", error)
         return None
 
     except json.JSONDecodeError:
-        logging.error("config.json contains invalid JSON.")
+        logger.error("config.json contains invalid JSON.")
         return None
 
-    except ValueError as error:
-        logging.error(str(error))
+    except (ValueError, TypeError) as error:
+        logger.error(str(error))
         return None
 
     try:
         timeout, slow_response_threshold_ms = validate_config(config)
 
-    except ValueError as error:
-        logging.error("%s", error)
+    except (ValueError, TypeError) as error:
+        logger.error("%s", error)
         return None
 
     return urls, timeout, slow_response_threshold_ms
 
 
 def run_monitoring_cycle(urls, timeout, slow_response_threshold_ms):
+    """Check configured APIs and collect state transitions and alerts."""
+
     api_states = load_api_states()
     performance_states = load_performance_states()
 
@@ -141,7 +160,7 @@ def run_monitoring_cycle(urls, timeout, slow_response_threshold_ms):
             )
         )
 
-        logging.info(
+        logger.info(
             "%s | Status: %s | Response Time: %s ms | URL: %s",
             result["result"],
             result["status"],
@@ -153,29 +172,41 @@ def run_monitoring_cycle(urls, timeout, slow_response_threshold_ms):
 
 
 def generate_and_save_report(results, slow_response_threshold_ms):
+    """Generate and persist the monitoring report.
+
+    Returns:
+        bool: True if the report was saved successfully, otherwise False.
+    """
+
     summary = generate_report(results, slow_response_threshold_ms)
 
-    logging.info("Monitoring Summary: %s", summary)
+    logger.info("Monitoring Summary: %s", summary)
 
     report = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "results": results,
         "summary": summary,
     }
 
     try:
         save_json_atomic(report_path, report)
-        logging.info("Report saved successfully: %s", report_path)
+        logger.info("Report saved successfully: %s", report_path)
 
-    except OSError as error:
-        logging.exception("Failed to save API report: %s", error)
+    except OSError:
+        logger.exception("Failed to save API report")
         return False
 
     return True
 
 
 def main():
-    logging.info("Starting API Monitoring...")
+    """Execute one complete API monitoring cycle.
+
+    Returns:
+        int: 0 on success, or 1 if configuration or report saving fails.
+    """
+
+    logger.info("Starting API Monitoring...")
 
     config_data = load_monitoring_config()
 
@@ -186,8 +217,8 @@ def main():
 
     for url in urls:
         if not is_valid_url(url):
-            logging.error("Invalid URL configured: %s", redact_url(url))
-            return
+            logger.error("Invalid URL configured: %s", redact_url(url))
+            return 1
 
     results, alerts, api_states, performance_states = run_monitoring_cycle(
         urls,

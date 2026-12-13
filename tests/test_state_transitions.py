@@ -1,5 +1,7 @@
 import json
+
 import api_monitor
+from security_utilities.url_security import hash_url
 
 
 def test_healthy_to_slow_sends_alert(tmp_path, monkeypatch):
@@ -57,7 +59,7 @@ def test_healthy_to_slow_sends_alert(tmp_path, monkeypatch):
     # Verify updated performance state
     updated_states = json.loads(performance_file.read_text())
 
-    assert updated_states[api_monitor.hash_url(url)] == "Slow"
+    assert updated_states[hash_url(url)] == "Slow"
 
 
 def test_slow_to_normal_sends_recovery_alert(tmp_path, monkeypatch):
@@ -105,7 +107,7 @@ def test_slow_to_normal_sends_recovery_alert(tmp_path, monkeypatch):
     assert alerts[0]["alert_type"] == "RESPONSE TIME RECOVERED"
 
     updated_states = json.loads(performance_file.read_text())
-    assert updated_states[api_monitor.hash_url(url)] == "Normal"
+    assert updated_states[hash_url(url)] == "Normal"
 
 
 def test_healthy_to_failed_sends_down_alert(tmp_path, monkeypatch):
@@ -153,7 +155,7 @@ def test_healthy_to_failed_sends_down_alert(tmp_path, monkeypatch):
     assert alerts[0]["alert_type"] == "API DOWN"
 
     updated_states = json.loads(states_file.read_text())
-    assert updated_states[api_monitor.hash_url(url)] == "Timeout"
+    assert updated_states[hash_url(url)] == "Timeout"
 
     updated_performance = json.loads(performance_file.read_text())
     assert url not in updated_performance
@@ -204,7 +206,7 @@ def test_failed_to_healthy_sends_recovery_alert(tmp_path, monkeypatch):
     assert alerts[0]["alert_type"] == "API RECOVERED"
 
     updated_states = json.loads(states_file.read_text())
-    assert updated_states[api_monitor.hash_url(url)] == "Healthy"
+    assert updated_states[hash_url(url)] == "Healthy"
 
 
 def test_repeated_failed_does_not_send_duplicate_alert(tmp_path, monkeypatch):

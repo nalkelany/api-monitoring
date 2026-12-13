@@ -2,6 +2,18 @@ from app_configuration.config_validator import is_valid_number
 
 
 def generate_report(results, slow_response_threshold_ms=1000):
+    """Generate a monitoring summary from API check results.
+
+    Args:
+        results (list): API monitoring results.
+        slow_response_threshold_ms (int): Threshold in milliseconds
+            for classifying slow APIs.
+
+    Returns:
+        dict: Summary containing health counts, response-time statistics,
+            and details of slow APIs.
+    """
+
     response_times = [
         result["response_time_ms"]
         for result in results

@@ -1,12 +1,26 @@
 import logging
 import time
+
 import requests
 
-from security_utilities.url_security import redact_url
 from api_observer.response_time import calculate_response_time
+from security_utilities.url_security import redact_url
+
+logger = logging.getLogger(__name__)
 
 
 def check_api(url, timeout=2):
+    """Check an API endpoint and return its health status and response time.
+
+    Args:
+        url (str): API endpoint URL.
+        timeout (int): Maximum request timeout in seconds.
+
+    Returns:
+        dict: Contains the redacted URL, HTTP status, result, and
+        response time in milliseconds.
+    """
+
     start_time = time.perf_counter()
     response = None
     safe_url = redact_url(url)
@@ -17,27 +31,27 @@ def check_api(url, timeout=2):
 
         result = "Healthy"
         status = response.status_code
-        logging.info("API is healthy: %s | Status: %s", safe_url, status)
+        logger.info("API is healthy: %s | Status: %s", safe_url, status)
 
     except requests.exceptions.Timeout:
         result = "Timeout"
         status = None
-        logging.warning("API request timed out: %s", safe_url)
+        logger.warning("API request timed out: %s", safe_url)
 
     except requests.exceptions.HTTPError:
         result = "HTTP Error"
         status = response.status_code
-        logging.error("HTTP error %s for URL: %s", status, safe_url)
+        logger.error("HTTP error %s for URL: %s", status, safe_url)
 
     except requests.exceptions.ConnectionError:
         result = "Connection Failed"
         status = None
-        logging.error("Connection failed for URL: %s", safe_url)
+        logger.error("Connection failed for URL: %s", safe_url)
 
     except requests.exceptions.RequestException:
         result = "Request Failed"
         status = None
-        logging.error("Request failed for URL: %s", safe_url)
+        logger.error("Request failed for URL: %s", safe_url)
 
     response_time_ms = calculate_response_time(start_time)
 

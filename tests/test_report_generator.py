@@ -1,5 +1,6 @@
 from api_observer.report_generator import generate_report
 
+
 def test_generate_report():
     results = [
         {

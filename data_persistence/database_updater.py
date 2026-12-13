@@ -1,10 +1,9 @@
 import json
-import sqlite3
 import math
+import sqlite3
 from pathlib import Path
-from datetime import datetime, timezone
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 
 db_path = DATA_DIR / "api_monitoring.db"
@@ -12,19 +11,32 @@ report_path = DATA_DIR / "api_report.json"
 
 
 def main():
+    """Validate the monitoring report and update the SQLite database.
+
+    Reads the JSON report, validates its structure and API results,
+    creates the database table if needed, and inserts new records.
+
+    Raises:
+        TypeError: If the report or its fields have invalid types.
+        ValueError: If the report contains invalid or missing data.
+        sqlite3.Error: If a database operation fails.
+        FileNotFoundError: If the report file does not exist.
+        json.JSONDecodeError: If the report contains invalid JSON.
+    """
+
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     with open(report_path, "r") as file:
         report = json.load(file)
 
     if not isinstance(report, dict):
-        raise ValueError("Report must be a dictionary")
+        raise TypeError("Report must be a dictionary")
 
     if not isinstance(report.get("summary"), dict):
-        raise ValueError("Invalid report summary")
+        raise TypeError("Invalid report summary")
 
     if not isinstance(report.get("results"), list):
-        raise ValueError("Report results must be a list")
+        raise TypeError("Report results must be a list")
 
     if not report["results"]:
         raise ValueError("Report contains no API results")
@@ -38,7 +50,7 @@ def main():
 
     for item in report["results"]:
         if not isinstance(item, dict):
-            raise ValueError("Each result must be a dictionary")
+            raise TypeError("Each result must be a dictionary")
 
         missing_fields = required_fields - item.keys()
 
@@ -52,13 +64,12 @@ def main():
         if not isinstance(item["result"], str) or not item["result"].strip():
             raise ValueError("Invalid API result")
 
-        if item["status"] is not None:
-            if (
-                isinstance(item["status"], bool)
-                or not isinstance(item["status"], int)
-                or not 100 <= item["status"] <= 599
-            ):
-                raise ValueError("Invalid HTTP status")
+        if item["status"] is not None and (
+            isinstance(item["status"], bool)
+            or not isinstance(item["status"], int)
+            or not 100 <= item["status"] <= 599
+        ):
+            raise ValueError("Invalid HTTP status")
 
         if (
             isinstance(item["response_time_ms"], bool)

@@ -1,7 +1,7 @@
 import os
 import smtplib
-from pathlib import Path
 from email.message import EmailMessage
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -12,6 +12,19 @@ load_dotenv(dotenv_path=ENV_FILE)
 
 
 def send_email_alert(subject, message):
+    """Send an email alert using the configured Yandex SMTP account.
+
+    Args:
+        subject (str): Email subject.
+        message (str): Email body.
+
+    Returns:
+        bool: True if the email is sent successfully.
+
+    Raises:
+        ValueError: If email credentials are missing.
+        smtplib.SMTPException: If SMTP authentication or delivery fails.
+    """
 
     email_address = os.getenv("YANDEX_EMAIL")
     email_password = os.getenv("YANDEX_APP_PASSWORD")

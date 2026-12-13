@@ -2,9 +2,10 @@ import json
 import logging
 import os
 from datetime import datetime
-from pathlib import Path
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
+logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_PATH = BASE_DIR / "config.json"
@@ -13,12 +14,30 @@ CONFIG_PATH = BASE_DIR / "config.json"
 class CustomRotatingFileHandler(RotatingFileHandler):
 
     def shouldRollover(self, record):
+        """Determine whether the current log record requires log rotation.
+
+        Args:
+            record (logging.LogRecord): Log record to evaluate.
+
+        Returns:
+            bool: True if the log file should be rotated, otherwise False.
+        """
+
         if self.backupCount == 0:
             return False
 
         return super().shouldRollover(record)
 
     def doRollover(self):
+        """Rotate the current log file and enforce backup retention.
+
+        Archives the current log using a timestamp, removes older archives
+        when the backup limit is exceeded, and reopens the active log file.
+
+        Raises:
+            OSError: If log rotation or file reopening fails.
+        """
+
         if self.stream:
             self.stream.close()
             self.stream = None
@@ -48,7 +67,7 @@ class CustomRotatingFileHandler(RotatingFileHandler):
                 try:
                     self.stream = self._open()
                 except OSError as reopen_error:
-                    logging.error(
+                    logger.error(
                         "Failed to reopen log file after rotation failure: %s",
                         reopen_error,
                     )
@@ -61,6 +80,15 @@ class CustomRotatingFileHandler(RotatingFileHandler):
 
 
 def validate_logging_config(config):
+    """Validate the required logging configuration settings.
+
+    Args:
+        config (dict): Logging configuration dictionary.
+
+    Raises:
+        ValueError: If required keys are missing or values are invalid.
+    """
+
     required_keys = (
         "level",
         "format",
@@ -99,13 +127,25 @@ def validate_logging_config(config):
 
 
 def setup_logging():
+    """Initialize application logging from the project configuration.
+
+    Loads and validates logging settings, verifies the log path,
+    creates the log directory, and configures file and console handlers.
+
+    Raises:
+        RuntimeError: If the configuration file is missing or invalid.
+        ValueError: If the configuration or log path is invalid.
+        OSError: If log directory or file creation fails.
+    """
 
     try:
         with open(CONFIG_PATH, "r", encoding="utf-8") as file:
             config = json.load(file)
 
         if not isinstance(config, dict):
-            raise ValueError("Configuration root must be a JSON object.")
+            raise ValueError(  # noqa: TRY004
+                "Configuration root must be a JSON object."
+            )
 
         if "logging" not in config:
             raise KeyError("logging")
@@ -113,7 +153,9 @@ def setup_logging():
         logging_config = config["logging"]
 
         if not isinstance(logging_config, dict):
-            raise ValueError("Logging configuration must be a JSON object.")
+            raise ValueError(  # noqa: TRY004
+                "Logging configuration must be a JSON object."
+            )
 
         validate_logging_config(logging_config)
 
@@ -135,6 +177,11 @@ def setup_logging():
 
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
+    formatter = logging.Formatter(
+        fmt=logging_config["format"],
+        datefmt=logging_config["date_format"],
+    )
+
     file_handler = CustomRotatingFileHandler(
         log_path,
         maxBytes=logging_config["max_bytes"],
@@ -143,11 +190,6 @@ def setup_logging():
     )
 
     console_handler = logging.StreamHandler()
-
-    formatter = logging.Formatter(
-        fmt=logging_config["format"],
-        datefmt=logging_config["date_format"],
-    )
 
     file_handler.setFormatter(formatter)
     console_handler.setFormatter(formatter)

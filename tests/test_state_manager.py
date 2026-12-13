@@ -1,15 +1,15 @@
 import json
-import pytest
-import api_monitor
-
 from unittest.mock import patch
-from api_monitor import hash_url
+
+import pytest
+
 from runtime_state.state_manager import (
     load_api_states,
     load_performance_states,
     save_api_states,
     save_performance_states,
 )
+from security_utilities.url_security import hash_url
 
 VALID_API_STATES = {
     "Healthy",
@@ -72,7 +72,7 @@ def test_load_api_states_os_error(tmp_path, monkeypatch):
         raising=False,
     )
 
-    with patch("runtime_state.state_manager.logging.error") as mock_log:
+    with patch("runtime_state.state_manager.logger.error") as mock_log:
         result = load_api_states(states_file, VALID_API_STATES)
 
     assert result == {}
@@ -93,7 +93,7 @@ def test_load_api_states_invalid_entry(tmp_path, states):
 
     with (
         patch("api_monitor.json.load", return_value=states),
-        patch("api_monitor.logging.error") as mock_log,
+        patch("runtime_state.state_manager.logger.error") as mock_log,
     ):
         result = load_api_states(states_file, VALID_API_STATES)
 
@@ -220,7 +220,7 @@ def test_load_performance_states_invalid_entry(tmp_path, monkeypatch, states):
 
     with (
         patch("api_monitor.json.load", return_value=states),
-        patch("api_monitor.logging.error") as mock_log,
+        patch("runtime_state.state_manager.logger.error") as mock_log,
     ):
         result = load_performance_states(states_file)
 

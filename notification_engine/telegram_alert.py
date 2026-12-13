@@ -1,7 +1,8 @@
 import os
+from pathlib import Path
+
 import requests
 from dotenv import load_dotenv
-from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 ENV_FILE = BASE_DIR / ".env"
@@ -14,6 +15,19 @@ class TelegramAlertError(Exception):
 
 
 def send_telegram_alert(message):
+    """Send an alert message through the Telegram Bot API.
+
+    Args:
+        message (str): Message text to send.
+
+    Returns:
+        dict: Telegram API response after successful delivery.
+
+    Raises:
+        ValueError: If Telegram credentials are missing.
+        TelegramAlertError: If the request fails or Telegram rejects it.
+    """
+
     BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
     CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 

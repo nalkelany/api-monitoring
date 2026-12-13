@@ -1,24 +1,24 @@
-import api_monitor
 import json
 import logging
-import pytest
 import runpy
+from io import StringIO
+from unittest.mock import patch
+
+import pytest
+
+import api_monitor
 import api_observer.api_checker
 import app_configuration.config_loader
 import data_persistence.json_storage
 import runtime_state.state_manager
-
-
-from io import StringIO
-from unittest.mock import patch
 from api_monitor import (
-    main,
-    process_alerts,
     load_api_states,
     load_performance_states,
+    main,
+    process_alerts,
     run_monitoring_cycle,
-    hash_url,
 )
+from security_utilities.url_security import hash_url
 from system_observability import logging_setup
 
 
@@ -44,7 +44,7 @@ def test_main_config_os_error(monkeypatch):
 
     monkeypatch.setattr("builtins.open", mock_open)
 
-    with patch("api_monitor.logging.error") as mock_log:
+    with patch("api_monitor.logger.error") as mock_log:
         main()
 
     mock_log.assert_called_once_with(
@@ -59,7 +59,7 @@ def test_main_config_file_not_found(monkeypatch):
 
     monkeypatch.setattr("builtins.open", mock_open)
 
-    with patch("api_monitor.logging.error") as mock_log:
+    with patch("api_monitor.logger.error") as mock_log:
         main()
 
     mock_log.assert_called_once_with("config.json not found.")
@@ -72,7 +72,7 @@ def test_main_invalid_json(monkeypatch):
 
     monkeypatch.setattr("builtins.open", mock_open)
 
-    with patch("api_monitor.logging.error") as mock_log:
+    with patch("api_monitor.logger.error") as mock_log:
         main()
 
     mock_log.assert_called_once_with("config.json contains invalid JSON.")
@@ -89,7 +89,7 @@ def test_main_invalid_config_structure(monkeypatch, invalid_json):
         lambda *args, **kwargs: StringIO(invalid_json),
     )
 
-    with patch("api_monitor.logging.error") as mock_log:
+    with patch("api_monitor.logger.error") as mock_log:
         main()
 
     mock_log.assert_called_once_with("Configuration root must be a JSON object.")
@@ -102,7 +102,7 @@ def test_main_missing_urls_key(monkeypatch):
         lambda *args, **kwargs: StringIO('{"timeout": 5}'),
     )
 
-    with patch("api_monitor.logging.error") as mock_log:
+    with patch("api_monitor.logger.error") as mock_log:
         main()
 
     mock_log.assert_called_once_with("'urls' key is missing from config.json.")
@@ -121,7 +121,7 @@ def test_main_urls_not_list(monkeypatch, invalid_urls):
         lambda *args, **kwargs: StringIO(config),
     )
 
-    with patch("api_monitor.logging.error") as mock_log:
+    with patch("api_monitor.logger.error") as mock_log:
         main()
 
     mock_log.assert_called_once_with("'urls' must be a list.")
@@ -134,7 +134,7 @@ def test_main_empty_urls(monkeypatch):
         lambda *args, **kwargs: StringIO('{"urls": []}'),
     )
 
-    with patch("api_monitor.logging.error") as mock_log:
+    with patch("api_monitor.logger.error") as mock_log:
         main()
 
     mock_log.assert_called_once_with("No URLs configured in config.json.")
@@ -153,7 +153,7 @@ def test_main_invalid_url_type(monkeypatch, invalid_url):
         lambda *args, **kwargs: StringIO(config),
     )
 
-    with patch("api_monitor.logging.error") as mock_log:
+    with patch("api_monitor.logger.error") as mock_log:
         main()
 
     mock_log.assert_called_once_with("All URLs must be strings.")
@@ -177,7 +177,7 @@ def test_main_invalid_url(monkeypatch, invalid_url):
         lambda *args, **kwargs: StringIO(config),
     )
 
-    with patch("api_monitor.logging.error") as mock_log:
+    with patch("api_monitor.logger.error") as mock_log:
         main()
 
     mock_log.assert_called_once_with(
@@ -295,7 +295,7 @@ def test_main_invalid_config_values(monkeypatch):
     )
 
     with (
-        patch("api_monitor.logging.error") as mock_log,
+        patch("api_monitor.logger.error") as mock_log,
         patch("api_monitor.check_api") as mock_check,
     ):
         main()
@@ -320,7 +320,7 @@ def test_main_stops_on_invalid_url(monkeypatch):
     )
 
     with (
-        patch("api_monitor.logging.error") as mock_log,
+        patch("api_monitor.logger.error") as mock_log,
         patch("api_monitor.check_api") as mock_check,
     ):
         main()
@@ -656,7 +656,7 @@ def test_main_report_save_os_error(monkeypatch):
             "api_monitor.save_json_atomic",
             side_effect=OSError("Permission denied"),
         ),
-        patch("api_monitor.logging.exception") as mock_log,
+        patch("api_monitor.logger.exception") as mock_log,
     ):
         result = main()
 
@@ -671,14 +671,16 @@ def test_process_alerts_unexpected_exception():
     api_states = {"https://example.com": "Timeout"}
     performance_states = {}
 
-    with patch(
-        "api_monitor.create_and_send_batch_alert",
-        side_effect=RuntimeError("Unexpected error"),
+    with (
+        patch(
+            "api_monitor.create_and_send_batch_alert",
+            side_effect=RuntimeError("Unexpected error"),
+        ),
+        patch("api_monitor.save_api_states") as mock_api_save,
+        patch("api_monitor.save_performance_states") as mock_perf_save,
+        patch("api_monitor.logger.exception") as mock_log,
     ):
-        with patch("api_monitor.save_api_states") as mock_api_save:
-            with patch("api_monitor.save_performance_states") as mock_perf_save:
-                with patch("api_monitor.logging.exception") as mock_log:
-                    process_alerts(alerts, api_states, performance_states)
+        process_alerts(alerts, api_states, performance_states)
 
     mock_log.assert_called_once()
     mock_api_save.assert_not_called()
@@ -768,11 +770,11 @@ def test_run_monitoring_cycle_redacts_sensitive_url_in_logs(monkeypatch, caplog)
 
     monkeypatch.setattr(
         "api_monitor.load_api_states",
-        lambda: {},
+        dict,
     )
     monkeypatch.setattr(
         "api_monitor.load_performance_states",
-        lambda: {},
+        dict,
     )
     monkeypatch.setattr(
         "api_monitor.check_api",

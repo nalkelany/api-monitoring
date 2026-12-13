@@ -1,4 +1,5 @@
 from unittest.mock import patch
+
 from api_monitor import process_alerts
 
 

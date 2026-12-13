@@ -1,4 +1,4 @@
-from security_utilities.url_security import redact_url, hash_url
+from security_utilities.url_security import hash_url, redact_url
 
 
 def test_redact_url():

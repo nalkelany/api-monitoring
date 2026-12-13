@@ -1,10 +1,11 @@
-import pytest
 import runpy
 from pathlib import Path
 
+import pytest
+
 from notification_engine.telegram_alert import (
-    send_telegram_alert,
     TelegramAlertError,
+    send_telegram_alert,
 )
 
 

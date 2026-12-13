@@ -1,11 +1,32 @@
 import hashlib
-from urllib.parse import urlparse, parse_qsl, urlencode, unquote
+from urllib.parse import parse_qsl, unquote, urlencode, urlparse
+
 
 def hash_url(url):
+    """Generate a SHA-256 hash for a URL.
+
+    Args:
+        url (str): URL to hash.
+
+    Returns:
+        str: Hexadecimal SHA-256 hash of the URL.
+    """
     return hashlib.sha256(url.encode("utf-8")).hexdigest()
 
 
 def redact_url(url):
+    """Redact sensitive information from a URL.
+
+    Removes credentials, masks sensitive query parameters and path
+    values, and replaces URL fragments with a redaction marker.
+
+    Args:
+        url (str): URL to sanitize.
+
+    Returns:
+        str: URL with sensitive information redacted.
+    """
+
     sensitive_params = {
         "api_key",
         "apikey",

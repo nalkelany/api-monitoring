@@ -1,5 +1,6 @@
-import pytest
 import json
+
+import pytest
 
 from app_configuration.config_loader import load_config
 
