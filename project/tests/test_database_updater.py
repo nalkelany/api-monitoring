@@ -261,8 +261,12 @@ def test_database_updater_runs_as_script(tmp_path):
     project_root = Path(__file__).resolve().parents[1]
     script_path = project_root / "data_persistence" / "database_updater.py"
 
-    data_dir = tmp_path / "data"
-    data_dir.mkdir()
+    data_dir = tmp_path / "local_data"
+    reports_dir = data_dir / "reports"
+    databases_dir = data_dir / "databases"
+
+    reports_dir.mkdir(parents=True)
+    databases_dir.mkdir()
 
     report = {
         "timestamp": "2026-12-13T00:00:00",
@@ -277,7 +281,10 @@ def test_database_updater_runs_as_script(tmp_path):
         ],
     }
 
-    (data_dir / "api_report.json").write_text(json.dumps(report))
+    (reports_dir / "api_report.json").write_text(
+        json.dumps(report),
+        encoding="utf-8",
+    )
 
     isolated_script = tmp_path / "database_updater.py"
     source = script_path.read_text(encoding="utf-8")

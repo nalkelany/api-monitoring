@@ -1,3 +1,4 @@
+
 name: API Monitoring Quality Gate
 
 on:
@@ -7,6 +8,10 @@ on:
 jobs:
   quality-gate:
     runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: project
 
     steps:
       - name: Checkout repository

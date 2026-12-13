@@ -4,10 +4,10 @@ import sqlite3
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
+DATA_DIR = BASE_DIR / "local_data"
 
-db_path = DATA_DIR / "api_monitoring.db"
-report_path = DATA_DIR / "api_report.json"
+db_path = DATA_DIR / "databases" / "api_monitoring.db"
+report_path = DATA_DIR / "reports" / "api_report.json"
 
 
 def main():
@@ -100,6 +100,12 @@ def main():
                     response_time_ms REAL,
                     UNIQUE (url, timestamp)
                 )
+            """)
+
+            cursor.execute("""
+                CREATE UNIQUE INDEX IF NOT EXISTS
+                idx_api_results_url_timestamp
+                ON api_results (url, timestamp)
             """)
 
             cursor.executemany(

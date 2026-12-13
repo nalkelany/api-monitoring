@@ -1,0 +1,31 @@
+
+# Local Python environments
+.venv/
+venv/
+local_environment/
+
+# Git and IDE
+.git/
+.vscode/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Test coverage
+.coverage
+htmlcov/
+
+# Local data - not part of Docker image
+local_data/
+
+# Tests and manual testing
+tests/
+manual_tests/

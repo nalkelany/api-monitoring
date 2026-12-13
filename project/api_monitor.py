@@ -21,12 +21,12 @@ from system_observability.logging_setup import setup_logging
 logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
+DATA_DIR = BASE_DIR / "local_data"
 
 config_path = BASE_DIR / "config.json"
-report_path = DATA_DIR / "api_report.json"
-states_path = DATA_DIR / "api_states.json"
-performance_states_path = DATA_DIR / "api_performance_states.json"
+report_path = DATA_DIR / "reports" / "api_report.json"
+states_path = DATA_DIR / "runtime" / "api_states.json"
+performance_states_path = DATA_DIR / "runtime" / "api_performance_states.json"
 
 VALID_API_STATES = {
     "Healthy",

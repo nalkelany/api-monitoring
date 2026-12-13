@@ -8,7 +8,7 @@ services:
       - GF_INSTALL_PLUGINS=frser-sqlite-datasource
     volumes:
       - grafana_data:/var/lib/grafana
-      - ../data/api_monitoring.db:/var/lib/grafana/api_monitoring.db:ro
+      - ../../local_data/databases/api_monitoring.db:/var/lib/grafana/api_monitoring.db:ro
     restart: unless-stopped
 
 volumes:

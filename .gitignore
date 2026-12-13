@@ -1,40 +1,32 @@
+
+# Local Python environments
 .venv/
 venv/
-api_monitoring.db
-api_report.json
+local_environment/
 
-# Log files
-log/
+# Local data - never upload to GitHub
+local_data/
 
 # Environment secrets
 .env
 .env.*
 !.env.example
 
-# Runtime state files
-api_states.json
-api_performance_states.json
-
 # IDE settings
 .vscode/
 
-# Runtime data
-/data/*.json
-/data/*.db
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
 
 # Test coverage
 .coverage
 htmlcov/
 
-# Python test cache
-.pytest_cache/
-
 # Generated project inventory
 project_files.txt
 
-# Python cache
-__pycache__/
-*.py[cod]
-
-# Generated logs in manual tests
+# Manual test logs
 manual_tests/**/*.log
