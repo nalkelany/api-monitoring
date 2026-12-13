@@ -1,12 +1,11 @@
-
-name: API Monitoring Tests
+name: API Monitoring Quality Gate
 
 on:
   push:
   pull_request:
 
 jobs:
-  test:
+  quality-gate:
     runs-on: ubuntu-latest
 
     steps:
@@ -23,5 +22,19 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
-      - name: Run tests
-        run: python -m pytest -v
+      - name: Run Ruff
+        run: python -m ruff check .
+
+      - name: Run tests with coverage
+        run: |
+          python -m pytest \
+            --cov=api_monitor \
+            --cov=api_observer \
+            --cov=app_configuration \
+            --cov=data_persistence \
+            --cov=notification_engine \
+            --cov=runtime_state \
+            --cov=security_utilities \
+            --cov=system_observability \
+            --cov-report=term-missing \
+            --cov-fail-under=95
