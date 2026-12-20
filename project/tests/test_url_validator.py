@@ -1,7 +1,6 @@
 from unittest.mock import patch
 
 import pytest
-
 from app_configuration.url_validator import is_valid_url
 
 

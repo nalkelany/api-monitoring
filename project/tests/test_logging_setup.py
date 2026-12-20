@@ -3,7 +3,6 @@ import json
 import logging
 
 import pytest
-
 from system_observability.logging_setup import (
     CustomRotatingFileHandler,
     setup_logging,

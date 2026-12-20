@@ -7,8 +7,9 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-CONFIG_PATH = BASE_DIR / "config.json"
+BASE_DIR = Path(__file__).resolve().parents[2]
+PROJECT_DIR = BASE_DIR / "project"
+CONFIG_PATH = PROJECT_DIR / "config.json"
 
 
 class CustomRotatingFileHandler(RotatingFileHandler):

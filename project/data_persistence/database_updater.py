@@ -3,7 +3,8 @@ import math
 import sqlite3
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = PROJECT_DIR.parent
 DATA_DIR = BASE_DIR / "local_data"
 
 db_path = DATA_DIR / "databases" / "api_monitoring.db"

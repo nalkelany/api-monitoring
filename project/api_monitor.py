@@ -9,6 +9,7 @@ from app_configuration.config_loader import load_config
 from app_configuration.config_validator import (
     validate_config,
     validate_config_structure,
+    validate_security_config,
 )
 from app_configuration.url_validator import is_valid_url
 from data_persistence.json_storage import save_json_atomic
@@ -20,10 +21,11 @@ from system_observability.logging_setup import setup_logging
 
 logger = logging.getLogger(__name__)
 
-BASE_DIR = Path(__file__).resolve().parent
+PROJECT_DIR = Path(__file__).resolve().parent
+BASE_DIR = PROJECT_DIR.parent
 DATA_DIR = BASE_DIR / "local_data"
 
-config_path = BASE_DIR / "config.json"
+config_path = PROJECT_DIR / "config.json"
 report_path = DATA_DIR / "reports" / "api_report.json"
 states_path = DATA_DIR / "runtime" / "api_states.json"
 performance_states_path = DATA_DIR / "runtime" / "api_performance_states.json"
@@ -110,6 +112,7 @@ def load_monitoring_config():
     try:
         config = load_config(config_path)
         urls = validate_config_structure(config)
+        security_config = validate_security_config(config)
 
     except FileNotFoundError:
         logger.error("config.json not found.")
@@ -134,10 +137,15 @@ def load_monitoring_config():
         logger.error("%s", error)
         return None
 
-    return urls, timeout, slow_response_threshold_ms
+    return urls, timeout, slow_response_threshold_ms, security_config
 
 
-def run_monitoring_cycle(urls, timeout, slow_response_threshold_ms):
+def run_monitoring_cycle(
+    urls,
+    timeout,
+    slow_response_threshold_ms,
+    security_config,
+):
     """Check configured APIs and collect state transitions and alerts."""
 
     api_states = load_api_states()
@@ -147,7 +155,7 @@ def run_monitoring_cycle(urls, timeout, slow_response_threshold_ms):
     alerts = []
 
     for url in urls:
-        result = check_api(url, timeout)
+        result = check_api(url, security_config, timeout)
         results.append(result)
 
         alerts.extend(
@@ -213,7 +221,7 @@ def main():
     if config_data is None:
         return 1
 
-    urls, timeout, slow_response_threshold_ms = config_data
+    urls, timeout, slow_response_threshold_ms, security_config = config_data
 
     for url in urls:
         if not is_valid_url(url):
@@ -224,6 +232,7 @@ def main():
         urls,
         timeout,
         slow_response_threshold_ms,
+        security_config,
     )
 
     process_alerts(alerts, api_states, performance_states)

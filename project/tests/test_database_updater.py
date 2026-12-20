@@ -7,7 +7,6 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
-
 from data_persistence import database_updater
 
 
@@ -290,7 +289,7 @@ def test_database_updater_runs_as_script(tmp_path):
     source = script_path.read_text(encoding="utf-8")
 
     source = source.replace(
-        "BASE_DIR = Path(__file__).resolve().parent.parent",
+        "BASE_DIR = PROJECT_DIR.parent",
         f'BASE_DIR = Path(r"{tmp_path}")',
     )
 

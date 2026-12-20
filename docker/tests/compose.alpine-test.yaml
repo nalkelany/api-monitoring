@@ -1,0 +1,31 @@
+
+services:
+  api-monitoring:
+    build:
+      context: ../..
+      dockerfile: docker/tests/Dockerfile.alpine-test
+    image: api-monitoring:alpine-test
+    env_file:
+      - ../../.env
+    volumes:
+      - ../../local_data:/app/local_data
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  database-updater:
+    image: api-monitoring:alpine-test
+    working_dir: /app/project
+    command: ["python", "-m", "data_persistence.database_updater"]
+    volumes:
+      - ../../local_data:/app/local_data
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      api-monitoring:
+        condition: service_completed_successfully

@@ -8,6 +8,13 @@
     ],
     "timeout": 2,
     "slow_response_threshold_ms": 1000,
+    "security": {
+        "allow_private_networks": false,
+        "allowed_private_networks": [],
+        "allow_loopback": false,
+        "allow_link_local": false,
+        "allow_redirects": false
+    },
     "logging": {
         "level": "INFO",
         "format": "%(asctime)s | %(levelname)s | %(message)s",

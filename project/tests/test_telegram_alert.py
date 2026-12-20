@@ -2,7 +2,6 @@ import runpy
 from pathlib import Path
 
 import pytest
-
 from notification_engine.telegram_alert import (
     TelegramAlertError,
     send_telegram_alert,
@@ -212,5 +211,26 @@ def test_send_telegram_alert_invalid_response_format(monkeypatch):
     with pytest.raises(
         TelegramAlertError,
         match="invalid response format",
+    ):
+        send_telegram_alert("Test message")
+
+
+def test_send_telegram_alert_request_exception(monkeypatch):
+    import requests
+
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "test-token")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "123456")
+
+    def mock_post(*args, **kwargs):
+        raise requests.exceptions.RequestException("Unexpected request failure")
+
+    monkeypatch.setattr(
+        "notification_engine.telegram_alert.requests.post",
+        mock_post,
+    )
+
+    with pytest.raises(
+        TelegramAlertError,
+        match="Telegram HTTP request failed.",
     ):
         send_telegram_alert("Test message")

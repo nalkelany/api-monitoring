@@ -1,3 +1,4 @@
+import ipaddress
 import math
 
 
@@ -18,6 +19,69 @@ def is_valid_number(value):
         return math.isfinite(value) and value > 0
     except OverflowError:
         return False
+
+
+def validate_security_config(config):
+    """Validate security settings and trusted private network ranges."""
+
+    security = config.get("security", {})
+
+    if not isinstance(security, dict):
+        raise TypeError("Security configuration must be a dictionary.")
+
+    boolean_settings = {
+        "allow_private_networks": False,
+        "allow_loopback": False,
+        "allow_link_local": False,
+        "allow_redirects": False,
+    }
+
+    for key, default in boolean_settings.items():
+        value = security.get(key, default)
+
+        if not isinstance(value, bool):
+            raise TypeError(f"Security setting '{key}' must be a boolean.")
+
+    networks = security.get("allowed_private_networks", [])
+
+    if not isinstance(networks, list):
+        raise TypeError("allowed_private_networks must be a list.")
+
+    try:
+        parsed_networks = [
+            ipaddress.ip_network(network, strict=True) for network in networks
+        ]
+    except (ValueError, TypeError):
+        raise ValueError(
+            "allowed_private_networks contains an invalid CIDR range."
+        ) from None
+
+    trusted_private_ranges = [
+        ipaddress.ip_network("10.0.0.0/8"),
+        ipaddress.ip_network("172.16.0.0/12"),
+        ipaddress.ip_network("192.168.0.0/16"),
+        ipaddress.ip_network("fc00::/7"),
+    ]
+
+    if any(
+        not any(
+            network.version == trusted.version and network.subnet_of(trusted)
+            for trusted in trusted_private_ranges
+        )
+        for network in parsed_networks
+    ):
+        raise ValueError(
+            "allowed_private_networks must contain only RFC1918 or IPv6 ULA ranges."
+        )
+
+    if len(parsed_networks) != len(set(parsed_networks)):
+        raise ValueError("Duplicate private network ranges found.")
+
+    return {
+        key: security.get(key, default) for key, default in boolean_settings.items()
+    } | {
+        "allowed_private_networks": parsed_networks,
+    }
 
 
 def validate_config(config):

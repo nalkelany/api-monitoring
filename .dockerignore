@@ -1,12 +1,14 @@
+# Git and IDE
+.git/
+.vscode/
 
 # Local Python environments
 .venv/
 venv/
 local_environment/
 
-# Git and IDE
-.git/
-.vscode/
+# Local runtime data
+local_data/
 
 # Environment secrets
 .env
@@ -23,9 +25,6 @@ __pycache__/
 .coverage
 htmlcov/
 
-# Local data - not part of Docker image
-local_data/
-
 # Tests and manual testing
-tests/
-manual_tests/
+project/tests/
+project/manual_tests/

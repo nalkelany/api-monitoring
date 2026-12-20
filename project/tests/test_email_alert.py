@@ -3,7 +3,6 @@ import smtplib
 from pathlib import Path
 
 import pytest
-
 from notification_engine.email_alert import send_email_alert
 
 

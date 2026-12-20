@@ -32,7 +32,7 @@ def test_healthy_to_slow_sends_alert(tmp_path, monkeypatch):
     monkeypatch.setattr(
         api_monitor,
         "check_api",
-        lambda url, timeout: {
+        lambda url, security_config, timeout: {
             "url": url,
             "status": 200,
             "result": "Healthy",
@@ -85,7 +85,7 @@ def test_slow_to_normal_sends_recovery_alert(tmp_path, monkeypatch):
     monkeypatch.setattr(
         api_monitor,
         "check_api",
-        lambda url, timeout: {
+        lambda url, security_config, timeout: {
             "url": url,
             "status": 200,
             "result": "Healthy",
@@ -133,7 +133,7 @@ def test_healthy_to_failed_sends_down_alert(tmp_path, monkeypatch):
     monkeypatch.setattr(
         api_monitor,
         "check_api",
-        lambda url, timeout: {
+        lambda url, security_config, timeout: {
             "url": url,
             "status": None,
             "result": "Timeout",
@@ -184,7 +184,7 @@ def test_failed_to_healthy_sends_recovery_alert(tmp_path, monkeypatch):
     monkeypatch.setattr(
         api_monitor,
         "check_api",
-        lambda url, timeout: {
+        lambda url, security_config, timeout: {
             "url": url,
             "status": 200,
             "result": "Healthy",
@@ -232,7 +232,7 @@ def test_repeated_failed_does_not_send_duplicate_alert(tmp_path, monkeypatch):
     monkeypatch.setattr(
         api_monitor,
         "check_api",
-        lambda url, timeout: {
+        lambda url, security_config, timeout: {
             "url": url,
             "status": None,
             "result": "Timeout",
@@ -276,7 +276,7 @@ def test_repeated_slow_does_not_send_duplicate_alert(tmp_path, monkeypatch):
     monkeypatch.setattr(
         api_monitor,
         "check_api",
-        lambda url, timeout: {
+        lambda url, security_config, timeout: {
             "url": url,
             "status": 200,
             "result": "Healthy",
@@ -322,7 +322,7 @@ def test_failed_alert_delivery_does_not_save_states(tmp_path, monkeypatch):
     monkeypatch.setattr(
         api_monitor,
         "check_api",
-        lambda url, timeout: {
+        lambda url, security_config, timeout: {
             "url": url,
             "status": None,
             "result": "Timeout",

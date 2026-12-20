@@ -1,9 +1,10 @@
 import logging
 from datetime import datetime
 
+from security_utilities.url_security import redact_url
+
 from notification_engine.email_alert import send_email_alert
 from notification_engine.telegram_alert import send_telegram_alert
-from security_utilities.url_security import redact_url
 
 logger = logging.getLogger(__name__)
 

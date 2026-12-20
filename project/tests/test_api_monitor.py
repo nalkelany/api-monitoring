@@ -4,12 +4,11 @@ import runpy
 from io import StringIO
 from unittest.mock import patch
 
-import pytest
-
 import api_monitor
 import api_observer.api_checker
 import app_configuration.config_loader
 import data_persistence.json_storage
+import pytest
 import runtime_state.state_manager
 from api_monitor import (
     load_api_states,
@@ -210,7 +209,17 @@ def test_main_uses_default_config_values(monkeypatch):
 
         main()
 
-    mock_check.assert_called_once_with("https://example.com", 2)
+    mock_check.assert_called_once_with(
+        "https://example.com",
+        {
+            "allow_private_networks": False,
+            "allow_loopback": False,
+            "allow_link_local": False,
+            "allow_redirects": False,
+            "allowed_private_networks": [],
+        },
+        2,
+    )
 
 
 def test_main_uses_custom_timeout(monkeypatch):
@@ -242,7 +251,17 @@ def test_main_uses_custom_timeout(monkeypatch):
 
         main()
 
-    mock_check.assert_called_once_with("https://example.com", 10)
+    mock_check.assert_called_once_with(
+        "https://example.com",
+        {
+            "allow_private_networks": False,
+            "allow_loopback": False,
+            "allow_link_local": False,
+            "allow_redirects": False,
+            "allowed_private_networks": [],
+        },
+        10,
+    )
 
 
 def test_main_uses_custom_config_values(monkeypatch):
@@ -275,7 +294,17 @@ def test_main_uses_custom_config_values(monkeypatch):
 
         main()
 
-    mock_check.assert_called_once_with("https://example.com", 5)
+    mock_check.assert_called_once_with(
+        "https://example.com",
+        {
+            "allow_private_networks": False,
+            "allow_loopback": False,
+            "allow_link_local": False,
+            "allow_redirects": False,
+            "allowed_private_networks": [],
+        },
+        5,
+    )
     mock_report.assert_called_once()
     assert mock_report.call_args.args[1] == 2000
 
@@ -706,7 +735,7 @@ def test_main_module_execution(monkeypatch):
     monkeypatch.setattr(
         api_observer.api_checker,
         "check_api",
-        lambda url, timeout: {
+        lambda url, security_config, timeout: {
             "url": url,
             "status": 200,
             "result": "Healthy",
@@ -778,7 +807,7 @@ def test_run_monitoring_cycle_redacts_sensitive_url_in_logs(monkeypatch, caplog)
     )
     monkeypatch.setattr(
         "api_monitor.check_api",
-        lambda url, timeout: {
+        lambda url, security_config, timeout: {
             "url": url,
             "result": "success",
             "status": "Healthy",
@@ -791,7 +820,18 @@ def test_run_monitoring_cycle_redacts_sensitive_url_in_logs(monkeypatch, caplog)
     )
 
     with caplog.at_level(logging.INFO):
-        run_monitoring_cycle([sensitive_url], 10, 1000)
+        run_monitoring_cycle(
+            [sensitive_url],
+            10,
+            1000,
+            {
+                "allow_private_networks": False,
+                "allow_loopback": False,
+                "allow_link_local": False,
+                "allow_redirects": False,
+                "allowed_private_networks": [],
+            },
+        )
 
     assert "secret123" not in caplog.text
     assert "%2A%2A%2A" in caplog.text

@@ -1,0 +1,8 @@
+[tool.pytest.ini_options]
+cache_dir = "local_environment/.pytest_cache"
+
+[tool.ruff]
+cache-dir = "local_environment/.ruff_cache"
+
+[tool.coverage.run]
+data_file = "local_environment/.coverage"

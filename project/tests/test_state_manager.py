@@ -2,7 +2,6 @@ import json
 from unittest.mock import patch
 
 import pytest
-
 from runtime_state.state_manager import (
     load_api_states,
     load_performance_states,
