@@ -6,3 +6,14 @@ cache-dir = "local_environment/.ruff_cache"
 
 [tool.coverage.run]
 data_file = "local_environment/.coverage"
+source = [
+    "project/api_observer",
+    "project/app_configuration",
+    "project/data_persistence",
+    "project/notification_engine",
+    "project/runtime_state",
+    "project/security_utilities",
+    "project/system_observability",
+    "api_monitor",
+]
+branch = true

@@ -51,10 +51,17 @@ The project combines API monitoring, security controls, persistent storage, stru
 
 ## 2. Project Architecture
 
-The repository separates application source code, runtime data, and local development artifacts.
+The repository separates application source code, runtime data, development configuration, and deployment infrastructure.
 
 ```text
 api-monitoring/
+│
+├── .github/
+│   └── workflows/
+│       └── run-tests.yml
+│
+├── .vscode/
+│   └── settings.json
 │
 ├── project/
 │   ├── api_observer/
@@ -75,36 +82,41 @@ api-monitoring/
 │   ├── reports/
 │   └── runtime/
 │
-├── local_environment/
-│   ├── .venv/
-│   ├── .pytest_cache/
-│   ├── .ruff_cache/
-│   └── pycache/
-│
-├── Dockerfile
-├── .dockerignore
 ├── docker/
 │   └── tests/
 │       ├── Dockerfile.alpine-test
 │       └── compose.alpine-test.yaml
+│
+├── .dockerignore
+├── .env
+├── .gitignore
+├── .pre-commit-config.yaml
+├── compose.yaml
+├── Dockerfile
+├── pyproject.toml
 ├── README.md
 ├── requirements.txt
-├── requirements-dev.txt
-├── .gitignore
-└── pyproject.toml
+└── requirements-dev.txt
 ```
 
 ### Directory Responsibilities
 
-| Directory | Responsibility |
+| **Directory / File** | **Responsibility** |
 |---|---|
-| `project/` | Application source code, tests, configuration, and documentation |
+| `.github/workflows/` | GitHub Actions workflows for automated testing |
+| `.vscode/` | Local Visual Studio Code workspace settings |
+| `project/` | Application source code, tests, and application configuration |
 | `local_data/` | Runtime databases, logs, reports, and state files |
-| `local_environment/` | Virtual environment and local development caches |
+| `docker/` | Docker-related testing configuration |
+| `Dockerfile` | Application container image definition |
+| `compose.yaml` | Docker Compose configuration for application services |
+| `pyproject.toml` | Python tooling, pytest, Ruff, and coverage configuration |
+| `.pre-commit-config.yaml` | Pre-commit hook configuration |
+| `.env` | Local environment variables and secrets |
 
-Runtime data and development artifacts are kept separate from application source code.
+Runtime data, application source code, deployment configuration, and development tooling are kept logically separate.
 
----
+Local virtual environments, Python cache directories, and generated test artifacts are excluded from this architecture overview.
 
 ## 3. Technology Stack
 
@@ -242,8 +254,11 @@ TELEGRAM_CHAT_ID=your_telegram_chat_id
 YANDEX_EMAIL=your_email_address
 YANDEX_APP_PASSWORD=your_application_password
 ```
+The `.env` file is created locally and must never be committed to the repository.
 
 Never commit `.env` or expose credentials in source code, logs, or public repositories.
+
+These environment variables are required only for the notification channels you intend to use. Telegram and email notifications can be configured independently.
 
 ---
 
@@ -257,14 +272,15 @@ python project/api_monitor.py
 
 The application executes a monitoring cycle:
 
-1. Load and validate configuration.
-2. Validate configured API URLs.
-3. Check API availability.
-4. Measure response times.
-5. Detect state transitions.
-6. Generate notifications.
-7. Persist monitoring states.
-8. Generate the monitoring report.
+1. Initialize application logging.
+2. Load and validate monitoring configuration.
+3. Validate configured API URLs.
+4. Load persisted API availability and performance states.
+5. Check API availability and measure response times.
+6. Process state transitions and collect alerts.
+7. Send batch notifications.
+8. Persist monitoring states based on notification delivery results.
+9. Generate and save the monitoring report.
 
 ---
 
@@ -368,9 +384,60 @@ Grafana is exposed on:
 http://localhost:3000
 ```
 
-The SQLite database is mounted into the Grafana container as read-only.
+### 10.1 Grafana SQLite Data Source
 
----
+Grafana uses the `frser-sqlite-datasource` plugin to query the application's SQLite database directly.
+
+The plugin is installed automatically through the Grafana Docker Compose configuration.
+
+The SQLite database is mounted inside the Grafana container as a read-only volume:
+
+```yaml
+- ../../local_data/databases/api_monitoring.db:/var/lib/grafana/api_monitoring.db:ro
+```
+
+This allows Grafana to read monitoring data without modifying the application's database.
+
+### 10.2 SQLite Data Source Configuration
+
+Configure the SQLite data source manually through the Grafana interface:
+
+1. Open Grafana at `http://localhost:3000`.
+2. Navigate to **Connections → Data sources**.
+3. Select the existing SQLite data source or add a new one using `frser-sqlite-datasource`.
+4. Configure the following settings:
+
+| Setting | Value |
+|---|---|
+| Database Path | `/var/lib/grafana/api_monitoring.db` |
+| Path Prefix | `file:` |
+| Path Options | `_pragma=query_only(1)` |
+| Attach Limit | `0` |
+
+5. Save and test the data source connection.
+
+The connection was successfully tested using Grafana Explore, which returned monitoring records from the SQLite database.
+
+The database is mounted as read-only, and `query_only(1)` provides an additional SQLite-level safeguard against write operations.
+
+Automatic data source provisioning is not currently configured.
+
+### 10.3 Docker Volume Configuration
+
+The SQLite database must be mounted into the Grafana container at the exact path configured in the data source:
+
+```yaml
+volumes:
+  - ../../local_data/databases/api_monitoring.db:/var/lib/grafana/api_monitoring.db:ro
+```
+
+| **Setting** | **Value** |
+|---|---|
+| Host path | `../../local_data/databases/api_monitoring.db` |
+| Container path | `/var/lib/grafana/api_monitoring.db` |
+| Mount mode | Read-only (`:ro`) |
+
+The configured database path must match the container path, not the host path. Without this volume mount, the SQLite data source cannot access the application's database.
 
 ## 11. Testing
 
@@ -388,7 +455,17 @@ Run a specific test module:
 pytest project/tests/test_api_checker.py -q
 ```
 
+### 11.1 Test Coverage
+
 Run tests with coverage:
+
+Clear previous coverage data:
+
+```powershell
+coverage erase
+```
+
+Run tests and collect coverage data:
 
 ```powershell
 coverage run -m pytest project/tests -q
@@ -406,6 +483,8 @@ The project currently has **306 passing automated tests**.
 
 ## 12. Code Quality
 
+### 12.1 Linting
+
 Ruff is used for Python linting.
 
 Run:
@@ -413,6 +492,8 @@ Run:
 ```powershell
 ruff check project
 ```
+
+### 12.2 Development Caches
 
 The Ruff cache is stored under:
 
@@ -454,4 +535,13 @@ Current verified status:
 - Security utilities and SSRF protection.
 - Grafana integration configuration.
 
-Further development includes security monitoring automation, documentation improvements, automated backup, application management interfaces, historical dashboards, and AI-assisted incident analysis.
+Further development is planned in the following areas:
+
+- Code quality and release automation.
+- Oracle Cloud deployment (Dev/Test).
+- Security monitoring automation.
+- Automated backup system.
+- Web interface and API management.
+- Dashboard and execution history.
+- AI-assisted incident analysis.
+- Portfolio case study.
