@@ -21,6 +21,8 @@ def run_command(command, cwd=PROJECT_DIR):
         cwd=cwd,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
 
