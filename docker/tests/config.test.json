@@ -1,0 +1,29 @@
+{
+    "urls": [
+        "http://mock-api:8000/healthy",
+        "http://mock-api:8000/not-found",
+        "http://mock-api:8000/delay"
+    ],
+    "timeout": 2,
+    "slow_response_threshold_ms": 1000,
+    "security": {
+        "allow_private_networks": true,
+        "allowed_private_networks": [
+            "172.30.0.0/24"
+        ],
+        "allow_loopback": false,
+        "allow_link_local": false,
+        "allow_redirects": false
+    },
+    "notifications": {
+        "enabled": false
+    },
+    "logging": {
+        "level": "INFO",
+        "format": "%(asctime)s | %(levelname)s | %(message)s",
+        "date_format": "%Y-%m-%d %H:%M:%S",
+        "log_file": "local_data/logs/api_monitor.log",
+        "max_bytes": 5242880,
+        "backup_count": 5
+    }
+}

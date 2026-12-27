@@ -38,10 +38,14 @@ def check_api(url, security_config, timeout=2):
         status = response.status_code
         logger.error("HTTP error %s for URL: %s", status, safe_url)
 
-    except requests.exceptions.ConnectionError:
+    except requests.exceptions.ConnectionError as error:
         result = "Connection Failed"
         status = None
-        logger.error("Connection failed for URL: %s", safe_url)
+        logger.error(
+            "Connection failed for URL: %s | Error type: %s",
+            safe_url,
+            type(error).__name__,
+        )
 
     except requests.exceptions.RequestException:
         result = "Request Failed"

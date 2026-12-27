@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -25,7 +26,7 @@ PROJECT_DIR = Path(__file__).resolve().parent
 BASE_DIR = PROJECT_DIR.parent
 DATA_DIR = BASE_DIR / "local_data"
 
-config_path = PROJECT_DIR / "config.json"
+config_path = Path(os.getenv("API_MONITOR_CONFIG", PROJECT_DIR / "config.json"))
 report_path = DATA_DIR / "reports" / "api_report.json"
 states_path = DATA_DIR / "runtime" / "api_states.json"
 performance_states_path = DATA_DIR / "runtime" / "api_performance_states.json"
@@ -74,31 +75,54 @@ def save_api_states(states):
     )
 
 
-def process_alerts(alerts, api_states, performance_states):
+def process_alerts(
+    alerts,
+    api_states,
+    performance_states,
+    notifications_enabled=True,
+):
     """Send batch alerts and persist states according to delivery results."""
 
-    if alerts:
-        try:
-            alert_results = create_and_send_batch_alert(alerts)
+    if not alerts or not notifications_enabled:
+        if alerts and not notifications_enabled:
+            logger.info("Notifications are disabled. Skipping alert delivery.")
 
-        except Exception:
-            logger.exception("Unexpected error while sending batch alerts.")
-            return
-
-        logger.info("Batch alert results: %s", alert_results)
-
-        delivery_success = any(result == "success" for result in alert_results.values())
-
-        if delivery_success:
-            save_api_states(api_states)
-            save_performance_states(performance_states)
-
-        else:
-            logger.error("All alert channels failed. States were not saved.")
-
-    else:
         save_api_states(api_states)
         save_performance_states(performance_states)
+        return
+
+    try:
+        alert_results = create_and_send_batch_alert(alerts)
+
+    except Exception:
+        logger.exception("Unexpected error while sending batch alerts.")
+        return
+
+    logger.info("Batch alert results: %s", alert_results)
+
+    delivery_success = any(result == "success" for result in alert_results.values())
+
+    if delivery_success:
+        save_api_states(api_states)
+        save_performance_states(performance_states)
+    else:
+        logger.error("All alert channels failed. States were not saved.")
+
+
+def validate_notification_config(config):
+    """Validate notification configuration."""
+
+    notifications = config.get("notifications", {})
+
+    if not isinstance(notifications, dict):
+        raise TypeError("'notifications' must be an object.")
+
+    enabled = notifications.get("enabled", True)
+
+    if not isinstance(enabled, bool):
+        raise TypeError("'notifications.enabled' must be a boolean.")
+
+    return enabled
 
 
 def load_monitoring_config():
@@ -110,9 +134,11 @@ def load_monitoring_config():
     """
 
     try:
-        config = load_config(config_path)
+        config_file = Path(os.getenv("API_MONITOR_CONFIG", config_path))
+        config = load_config(config_file)
         urls = validate_config_structure(config)
         security_config = validate_security_config(config)
+        notifications_enabled = validate_notification_config(config)
 
     except FileNotFoundError:
         logger.error("config.json not found.")
@@ -137,7 +163,13 @@ def load_monitoring_config():
         logger.error("%s", error)
         return None
 
-    return urls, timeout, slow_response_threshold_ms, security_config
+    return (
+        urls,
+        timeout,
+        slow_response_threshold_ms,
+        security_config,
+        notifications_enabled,
+    )
 
 
 def run_monitoring_cycle(
@@ -221,7 +253,13 @@ def main():
     if config_data is None:
         return 1
 
-    urls, timeout, slow_response_threshold_ms, security_config = config_data
+    (
+        urls,
+        timeout,
+        slow_response_threshold_ms,
+        security_config,
+        notifications_enabled,
+    ) = config_data
 
     for url in urls:
         if not is_valid_url(url):
@@ -235,7 +273,12 @@ def main():
         security_config,
     )
 
-    process_alerts(alerts, api_states, performance_states)
+    process_alerts(
+        alerts,
+        api_states,
+        performance_states,
+        notifications_enabled,
+    )
 
     report_saved = generate_and_save_report(
         results,

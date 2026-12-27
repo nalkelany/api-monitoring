@@ -30,3 +30,13 @@ project_files.txt
 
 # Manual test logs
 manual_tests/**/*.log
+
+# Docker candidate build artifacts
+release/artifacts/
+
+# Docker integration test runtime artifacts
+docker/tests/test_runs/
+
+# Generated dependency and security reports
+pip-inspect.json
+scout-sbom.json

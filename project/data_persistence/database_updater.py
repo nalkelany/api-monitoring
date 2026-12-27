@@ -25,7 +25,7 @@ def main():
         json.JSONDecodeError: If the report contains invalid JSON.
     """
 
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
 
     with open(report_path, "r") as file:
         report = json.load(file)

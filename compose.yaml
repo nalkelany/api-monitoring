@@ -5,8 +5,11 @@ services:
       context: .
       dockerfile: Dockerfile
     image: api-monitoring:latest
-    env_file:
-      - .env
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN is required}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:?TELEGRAM_CHAT_ID is required}
+      YANDEX_EMAIL: ${YANDEX_EMAIL:?YANDEX_EMAIL is required}
+      YANDEX_APP_PASSWORD: ${YANDEX_APP_PASSWORD:?YANDEX_APP_PASSWORD is required}
     volumes:
       - ./local_data:/app/local_data
     read_only: true

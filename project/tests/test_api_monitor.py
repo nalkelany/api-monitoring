@@ -12,10 +12,12 @@ import pytest
 import runtime_state.state_manager
 from api_monitor import (
     load_api_states,
+    load_monitoring_config,
     load_performance_states,
     main,
     process_alerts,
     run_monitoring_cycle,
+    validate_notification_config,
 )
 from security_utilities.url_security import hash_url
 from system_observability import logging_setup
@@ -835,3 +837,55 @@ def test_run_monitoring_cycle_redacts_sensitive_url_in_logs(monkeypatch, caplog)
 
     assert "secret123" not in caplog.text
     assert "%2A%2A%2A" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        ({"notifications": {"enabled": True}}, True),
+        ({"notifications": {"enabled": False}}, False),
+        ({}, True),
+        ({"notifications": {}}, True),
+    ],
+)
+def test_validate_notification_config_valid_values(config, expected):
+    assert validate_notification_config(config) is expected
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"notifications": None},
+        {"notifications": []},
+        {"notifications": "enabled"},
+        {"notifications": {"enabled": "true"}},
+        {"notifications": {"enabled": 1}},
+        {"notifications": {"enabled": None}},
+    ],
+)
+def test_validate_notification_config_invalid_values(config):
+    with pytest.raises(TypeError):
+        validate_notification_config(config)
+
+
+def test_load_monitoring_config_uses_environment_config_path(tmp_path, monkeypatch):
+    config_file = tmp_path / "custom_config.json"
+    config_file.write_text(
+        json.dumps(
+            {
+                "urls": ["https://example.com"],
+                "timeout": 10,
+                "slow_response_threshold_ms": 2000,
+                "notifications": {"enabled": False},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setenv("API_MONITOR_CONFIG", str(config_file))
+
+    config = load_monitoring_config()
+
+    assert config is not None
+    assert config[0] == ["https://example.com"]
+    assert config[4] is False

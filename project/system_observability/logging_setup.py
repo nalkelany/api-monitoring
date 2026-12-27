@@ -11,7 +11,6 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 PROJECT_DIR = BASE_DIR / "project"
 CONFIG_PATH = PROJECT_DIR / "config.json"
 
-
 class CustomRotatingFileHandler(RotatingFileHandler):
 
     def shouldRollover(self, record):
@@ -140,7 +139,8 @@ def setup_logging():
     """
 
     try:
-        with open(CONFIG_PATH, "r", encoding="utf-8") as file:
+        config_path = Path(os.getenv("API_MONITOR_CONFIG", CONFIG_PATH))
+        with open(config_path, "r", encoding="utf-8") as file:
             config = json.load(file)
 
         if not isinstance(config, dict):
@@ -161,7 +161,7 @@ def setup_logging():
         validate_logging_config(logging_config)
 
     except FileNotFoundError:
-        raise RuntimeError(f"Configuration file not found: {CONFIG_PATH}")
+        raise RuntimeError(f"Configuration file not found: {config_path}")
 
     except json.JSONDecodeError as error:
         raise RuntimeError(f"Invalid JSON configuration: {error}")

@@ -1,15 +1,50 @@
 
 services:
+  mock-api:
+    build:
+      context: ../..
+      dockerfile: docker/tests/Dockerfile.mock-api
+    image: api-monitoring:mock-api
+    networks:
+      - test-network
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; s=socket.create_connection(('127.0.0.1', 8000), timeout=2); s.close()"
+      interval: 2s
+      timeout: 3s
+      retries: 5
+      start_period: 2s
+
   api-monitoring:
     build:
       context: ../..
       dockerfile: docker/tests/Dockerfile.alpine-test
     image: api-monitoring:alpine-test
-    env_file:
-      - ../../.env
+    environment:
+      API_MONITOR_CONFIG: /app/config.test.json
     volumes:
-      - ../../local_data:/app/local_data
+      - type: bind
+        source: ${TEST_DATA_DIR:?TEST_DATA_DIR must be set}
+        target: /app/local_data
+      - ./config.test.json:/app/config.test.json:ro
+    networks:
+      - test-network
+    depends_on:
+      mock-api:
+        condition: service_healthy
     read_only: true
+    tmpfs:
+      - /tmp
     cap_drop:
       - ALL
     security_opt:
@@ -20,8 +55,14 @@ services:
     working_dir: /app/project
     command: ["python", "-m", "data_persistence.database_updater"]
     volumes:
-      - ../../local_data:/app/local_data
+      - type: bind
+        source: ${TEST_DATA_DIR:?TEST_DATA_DIR must be set}
+        target: /app/local_data
+    networks:
+      - test-network
     read_only: true
+    tmpfs:
+      - /tmp
     cap_drop:
       - ALL
     security_opt:
@@ -29,3 +70,32 @@ services:
     depends_on:
       api-monitoring:
         condition: service_completed_successfully
+
+  integration-validator:
+    image: api-monitoring:alpine-test
+    working_dir: /app
+    command: ["python", "validate_integration.py"]
+    volumes:
+      - type: bind
+        source: ${TEST_DATA_DIR:?TEST_DATA_DIR must be set}
+        target: /app/local_data
+        read_only: true
+      - ./validate_integration.py:/app/validate_integration.py:ro
+    depends_on:
+      database-updater:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  test-network:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
