@@ -47,8 +47,6 @@ def test_send_email_alert_success(monkeypatch):
     assert result is True
 
 
-
-
 def test_send_email_alert_smtp_login_failure(monkeypatch):
     monkeypatch.setenv("YANDEX_EMAIL", "test@yandex.com")
     monkeypatch.setenv("YANDEX_APP_PASSWORD", "wrong-password")
@@ -147,7 +145,10 @@ def test_email_alert_main_execution(monkeypatch, capsys):
     monkeypatch.setattr("smtplib.SMTP_SSL", MockSMTP)
 
     module_path = (
-        Path(__file__).resolve().parents[1] / "notification_engine" / "email_alert.py"
+        Path(__file__).resolve().parents[2]
+        / "project"
+        / "notification_engine"
+        / "email_alert.py"
     )
 
     runpy.run_path(str(module_path), run_name="__main__")

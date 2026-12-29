@@ -180,7 +180,8 @@ def test_telegram_alert_main_execution(monkeypatch, capsys):
     monkeypatch.setattr("requests.post", mock_post)
 
     module_path = (
-        Path(__file__).resolve().parents[1]
+        Path(__file__).resolve().parents[2]
+        / "project"
         / "notification_engine"
         / "telegram_alert.py"
     )

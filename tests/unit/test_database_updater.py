@@ -257,7 +257,7 @@ def test_database_updater_runs_as_script(tmp_path):
     import subprocess
     import sys
 
-    project_root = Path(__file__).resolve().parents[1]
+    project_root = Path(__file__).resolve().parents[2] / "project"
     script_path = project_root / "data_persistence" / "database_updater.py"
 
     data_dir = tmp_path / "local_data"

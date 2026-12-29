@@ -35,7 +35,7 @@ manual_tests/**/*.log
 release/artifacts/
 
 # Docker integration test runtime artifacts
-docker/tests/test_runs/
+tests/docker/test_runs/
 
 # Generated dependency and security reports
 pip-inspect.json

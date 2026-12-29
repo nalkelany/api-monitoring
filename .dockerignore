@@ -26,13 +26,12 @@ __pycache__/
 htmlcov/
 
 # Tests and manual testing
-project/tests/
 project/manual_tests/
 
 # Test and development files
-tests/
-docker/tests/test_runs/
-docker/tests/__pycache__/
+tests/unit/
+tests/docker/test_runs/
+tests/docker/__pycache__/
 release/artifacts/
 
 # Reports and security scan outputs

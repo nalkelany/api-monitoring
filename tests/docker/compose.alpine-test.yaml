@@ -3,7 +3,7 @@ services:
   mock-api:
     build:
       context: ../..
-      dockerfile: docker/tests/Dockerfile.mock-api
+      dockerfile: tests/docker/Dockerfile.mock-api
     image: api-monitoring:mock-api
     networks:
       - test-network
@@ -28,7 +28,7 @@ services:
   api-monitoring:
     build:
       context: ../..
-      dockerfile: docker/tests/Dockerfile.alpine-test
+      dockerfile: tests/docker/Dockerfile.alpine-test
     image: api-monitoring:alpine-test
     environment:
       API_MONITOR_CONFIG: /app/config.test.json
@@ -36,7 +36,7 @@ services:
       - type: bind
         source: ${TEST_DATA_DIR:?TEST_DATA_DIR must be set}
         target: /app/local_data
-      - ./config.test.json:/app/config.test.json:ro
+      - ./test_data/config.test.json:/app/config.test.json:ro
     networks:
       - test-network
     depends_on:
@@ -80,7 +80,7 @@ services:
         source: ${TEST_DATA_DIR:?TEST_DATA_DIR must be set}
         target: /app/local_data
         read_only: true
-      - ./validate_integration.py:/app/validate_integration.py:ro
+      - ./validators/validate_integration.py:/app/validate_integration.py:ro
     depends_on:
       database-updater:
         condition: service_completed_successfully

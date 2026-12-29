@@ -1,8 +1,10 @@
+
+
 # API Monitoring & Incident Intelligence
 
 A Python-based API monitoring and incident intelligence application designed to monitor API availability, detect performance degradation, track state transitions, and deliver automated incident notifications.
 
-The project combines API monitoring, security controls, persistent storage, structured logging, and automated testing into a modular application.
+The project combines API monitoring, security controls, persistent storage, structured logging, containerization, and automated testing in a modular architecture.
 
 ## 1. Features
 
@@ -11,17 +13,18 @@ The project combines API monitoring, security controls, persistent storage, stru
 - Measure response times.
 - Detect HTTP errors, timeouts, and connection failures.
 - Classify API health states.
+- Identify slow API responses.
 
 ### Incident Detection
 - Track API availability state transitions.
 - Detect performance degradation.
-- Identify slow API responses.
 - Generate alerts when monitored API states change.
+- Track notification delivery results.
 
 ### Notifications
 - Batch notifications through Telegram.
 - Email notifications.
-- Notification delivery result tracking.
+- Sensitive information protection in notification messages.
 
 ### Reporting and Persistence
 - Generate structured JSON monitoring reports.
@@ -36,6 +39,8 @@ The project combines API monitoring, security controls, persistent storage, stru
 - Secure HTTP communication.
 - Sensitive URL information redaction.
 - Environment-based credential management.
+- Non-root Docker execution.
+- Restricted container capabilities and read-only filesystems.
 
 ### Observability
 - Structured application logging.
@@ -43,15 +48,17 @@ The project combines API monitoring, security controls, persistent storage, stru
 - Console and file logging.
 
 ### Testing and Visualization
-- Automated unit and integration tests.
-- Test fixtures for HTTPS certificate validation.
+- Automated unit tests.
+- Docker integration tests.
+- HTTPS certificate test fixtures.
 - Grafana integration with SQLite.
+- Test coverage reporting.
 
 ---
 
 ## 2. Project Architecture
 
-The repository separates application source code, runtime data, development configuration, and deployment infrastructure.
+The repository separates application source code, tests, runtime data, deployment configuration, release automation, and local development artifacts.
 
 ```text
 api-monitoring/
@@ -59,9 +66,6 @@ api-monitoring/
 ├── .github/
 │   └── workflows/
 │       └── run-tests.yml
-│
-├── .vscode/
-│   └── settings.json
 │
 ├── project/
 │   ├── api_observer/
@@ -72,9 +76,33 @@ api-monitoring/
 │   ├── runtime_state/
 │   ├── security_utilities/
 │   ├── system_observability/
-│   ├── tests/
 │   ├── api_monitor.py
 │   └── config.json
+│
+├── tests/
+│   ├── unit/
+│   │   ├── fixtures/
+│   │   │   └── certificates/
+│   │   └── test_*.py
+│   │
+│   └── docker/
+│       ├── mock_services/
+│       │   └── mock_api.py
+│       ├── test_data/
+│       │   └── config.test.json
+│       ├── validators/
+│       │   └── validate_integration.py
+│       ├── test_runs/
+│       ├── Dockerfile.alpine-test
+│       ├── Dockerfile.mock-api
+│       ├── compose.alpine-test.yaml
+│       └── run_docker_tests.py
+│
+├── release/
+│   ├── build_candidate.py
+│   ├── validate_candidate.py
+│   ├── promote_candidate.py
+│   └── artifacts/
 │
 ├── local_data/
 │   ├── databases/
@@ -82,95 +110,98 @@ api-monitoring/
 │   ├── reports/
 │   └── runtime/
 │
-├── docker/
-│   └── tests/
-│       ├── Dockerfile.alpine-test
-│       └── compose.alpine-test.yaml
+├── local_environment/
 │
 ├── .dockerignore
-├── .env
 ├── .gitignore
 ├── .pre-commit-config.yaml
 ├── compose.yaml
 ├── Dockerfile
 ├── pyproject.toml
 ├── README.md
+├── requirements.in
+├── requirements.lock
 ├── requirements.txt
 └── requirements-dev.txt
 ```
 
 ### Directory Responsibilities
 
-| **Directory / File** | **Responsibility** |
+| Directory / File | Responsibility |
 |---|---|
-| `.github/workflows/` | GitHub Actions workflows for automated testing |
-| `.vscode/` | Local Visual Studio Code workspace settings |
-| `project/` | Application source code, tests, and application configuration |
+| `project/` | Application source code and configuration |
+| `tests/unit/` | Automated Python unit tests and fixtures |
+| `tests/docker/` | Docker integration testing environment |
+| `tests/docker/mock_services/` | Mock services used by integration tests |
+| `tests/docker/test_data/` | Integration test configuration |
+| `tests/docker/validators/` | Integration test validation |
+| `tests/docker/test_runs/` | Generated test execution data |
+| `release/` | Docker candidate build, validation, and promotion automation |
+| `release/artifacts/` | Candidate build and promotion reports |
 | `local_data/` | Runtime databases, logs, reports, and state files |
-| `docker/` | Docker-related testing configuration |
-| `Dockerfile` | Application container image definition |
-| `compose.yaml` | Docker Compose configuration for application services |
-| `pyproject.toml` | Python tooling, pytest, Ruff, and coverage configuration |
-| `.pre-commit-config.yaml` | Pre-commit hook configuration |
-| `.env` | Local environment variables and secrets |
+| `local_environment/` | Local virtual environment and development caches |
+| `Dockerfile` | Production application image definition |
+| `compose.yaml` | Production Docker Compose configuration |
+| `pyproject.toml` | Pytest, Ruff, and coverage configuration |
+| `.pre-commit-config.yaml` | Git quality hooks |
+| `.github/workflows/` | GitHub Actions quality gate |
 
-Runtime data, application source code, deployment configuration, and development tooling are kept logically separate.
+Runtime data and local development artifacts are separated from application source code.
 
-Local virtual environments, Python cache directories, and generated test artifacts are excluded from this architecture overview.
+---
 
 ## 3. Technology Stack
 
 | Technology | Purpose |
 |---|---|
-| Python 3.14.6 | Local development and testing |
-| Requests 2.34.2 | HTTP communication |
-| urllib3 2.8.0 | HTTP connection handling and secure IP pinning |
-| python-dotenv 1.2.4 | Environment configuration |
+| Python 3.14 | Application development and testing |
+| Requests | HTTP communication |
+| urllib3 | HTTP connection handling |
+| python-dotenv | Environment configuration |
 | SQLite | Persistent monitoring history |
 | JSON | Configuration and reports |
-| Pytest 9.2.0 | Automated testing |
-| Pytest-Cov 7.1.0 | Test coverage |
-| Ruff 0.17.6 | Code quality and linting |
+| Pytest | Automated testing |
+| Pytest-Cov | Test coverage |
+| Ruff | Code quality and linting |
 | Docker | Containerization |
 | Docker Compose | Container orchestration |
 | Grafana | Monitoring visualization |
+| GitHub Actions | Automated quality validation |
 
 ---
 
 ## 4. Requirements
 
-- Python 3.14.6 (local development)
-- pip
-- Git
-- Docker and Docker Compose (optional)
-- Docker image: Python 3.15.3 Alpine
+- Python 3.14 for local development.
+- pip.
+- Git.
+- Docker Desktop or Docker Engine with Docker Compose.
+- A Telegram bot and email application credentials if notifications are enabled.
 
 ---
 
 ## 5. Installation
 
-### 5.1 Clone the repository
+### 5.1 Clone the Repository
 
-```bash
+```powershell
 git clone https://github.com/nalkelany/api-monitoring.git
 cd api-monitoring
 ```
 
-### 5.2 Create a virtual environment
-
-On Windows PowerShell:
+### 5.2 Create a Virtual Environment
 
 ```powershell
 python -m venv local_environment/.venv
 ```
 
-Activate the environment:
+Activate it:
 
 ```powershell
 .\local_environment\.venv\Scripts\Activate.ps1
 ```
 
-### 5.3 Install dependencies
+### 5.3 Install Dependencies
 
 Runtime dependencies:
 
@@ -178,7 +209,7 @@ Runtime dependencies:
 python -m pip install -r requirements.txt
 ```
 
-Development dependencies:
+Development and testing dependencies:
 
 ```powershell
 python -m pip install -r requirements-dev.txt
@@ -188,64 +219,30 @@ python -m pip install -r requirements-dev.txt
 
 ## 6. Configuration
 
+### 6.1 Application Configuration
+
 Application configuration is maintained in:
 
 ```text
 project/config.json
 ```
 
-### 6.1 Monitoring Configuration
-
-The configuration file defines:
+The configuration defines:
 
 - API endpoint URLs.
 - Request timeout.
 - Slow response threshold.
 - Security settings.
+- Notification settings.
 - Logging settings.
 
-Example:
-
-```json
-{
-    "urls": [
-        "https://jsonplaceholder.typicode.com/users",
-        "https://httpbin.org/delay/10"
-    ],
-    "timeout": 2,
-    "slow_response_threshold_ms": 1000,
-    "security": {
-        "allow_private_networks": false,
-        "allowed_private_networks": [],
-        "allow_loopback": false,
-        "allow_link_local": false,
-        "allow_redirects": false
-    },
-    "logging": {
-        "level": "INFO",
-        "format": "%(asctime)s | %(levelname)s | %(message)s",
-        "date_format": "%Y-%m-%d %H:%M:%S",
-        "log_file": "local_data/logs/api_monitor.log",
-        "max_bytes": 5242880,
-        "backup_count": 5
-    }
-}
-```
-
-**Security note:** Review private-network access settings before monitoring user-controlled or externally supplied URLs.
+The application also supports an alternative configuration path through the `API_MONITOR_CONFIG` environment variable.
 
 ### 6.2 Environment Variables
 
-Create a `.env` file in the repository root:
+Create a `.env` file in the repository root.
 
-```text
-api-monitoring/
-├── .env
-├── project/
-└── ...
-```
-
-Configure the following variables:
+Configure the required notification credentials:
 
 ```env
 TELEGRAM_BOT_TOKEN=your_telegram_bot_token
@@ -254,17 +251,16 @@ TELEGRAM_CHAT_ID=your_telegram_chat_id
 YANDEX_EMAIL=your_email_address
 YANDEX_APP_PASSWORD=your_application_password
 ```
-The `.env` file is created locally and must never be committed to the repository.
 
 Never commit `.env` or expose credentials in source code, logs, or public repositories.
 
-These environment variables are required only for the notification channels you intend to use. Telegram and email notifications can be configured independently.
+The `.env` file is excluded from Git.
 
 ---
 
 ## 7. Running the Application
 
-From the repository root, with the virtual environment activated:
+From the repository root:
 
 ```powershell
 python project/api_monitor.py
@@ -272,80 +268,109 @@ python project/api_monitor.py
 
 The application executes a monitoring cycle:
 
-1. Initialize application logging.
-2. Load and validate monitoring configuration.
-3. Validate configured API URLs.
-4. Load persisted API availability and performance states.
-5. Check API availability and measure response times.
-6. Process state transitions and collect alerts.
-7. Send batch notifications.
-8. Persist monitoring states based on notification delivery results.
-9. Generate and save the monitoring report.
+1. Load and validate configuration.
+2. Validate configured API URLs.
+3. Check API availability.
+4. Measure response times.
+5. Detect state transitions.
+6. Generate notifications when enabled.
+7. Persist monitoring states.
+8. Generate and save the monitoring report.
+
+The monitoring application and database updater can also be executed through Docker Compose.
 
 ---
 
 ## 8. Docker
 
-### 8.1 Docker Configuration
+### 8.1 Production Docker Configuration
 
-The project uses Docker and Docker Compose for containerized execution.
-
-The main Docker files are located in the repository root:
+The production Docker files are located in the repository root:
 
 - `Dockerfile`
 - `compose.yaml`
 - `.dockerignore`
 
-The Docker image uses Python 3.15.3 Alpine and applies the following security configurations:
+The production image uses a pinned Python 3.15.3 Alpine base image.
+
+Security configurations include:
 
 - Non-root application user (UID 10001).
 - Read-only container filesystem.
 - All Linux capabilities dropped.
 - `no-new-privileges` security option.
 - Persistent runtime storage through `local_data/`.
+- Dependency installation using `requirements.lock` and hashes.
 
-### 8.2 Running with Docker
+### 8.2 Running with Docker Compose
 
 A `.env` file must exist in the repository root.
 
-Build and start the application:
+Validate the Compose configuration:
+
+```powershell
+docker compose config --quiet
+```
+
+Build and execute:
 
 ```powershell
 docker compose up --build
 ```
 
-The application and database updater run as separate containers. Both complete their execution after processing the monitoring cycle.
+The Compose configuration runs two services:
 
-### 8.3 Docker Test Environment
+- `api-monitoring`: Executes the monitoring cycle.
+- `database-updater`: Updates the SQLite database after successful monitoring execution.
 
-Additional Docker test configurations are maintained separately:
+Both services complete their execution after processing the monitoring cycle.
+
+### 8.3 Docker Integration Testing
+
+Docker integration tests are maintained separately under:
 
 ```text
-docker/
-└── tests/
-    ├── Dockerfile.alpine-test
-    └── compose.alpine-test.yaml
+tests/docker/
 ```
 
-Build the test image:
+The test environment includes:
+
+- Mock API service.
+- Alpine-based application test image.
+- Isolated Docker network.
+- Dedicated test configuration.
+- Integration validation.
+- Isolated runtime data for each execution.
+
+Run the complete Docker integration workflow:
 
 ```powershell
-docker compose -f docker/tests/compose.alpine-test.yaml build --no-cache
+python tests/docker/run_docker_tests.py
 ```
 
-Run the test containers:
+The runner handles:
 
-```powershell
-docker compose -f docker/tests/compose.alpine-test.yaml up --force-recreate
+1. Creating an isolated test data directory.
+2. Building the required Docker images.
+3. Starting the mock API.
+4. Running API monitoring.
+5. Running the database updater.
+6. Validating reports, database records, and runtime states.
+7. Stopping containers and removing the Compose network.
+
+Generated test data is stored under:
+
+```text
+tests/docker/test_runs/
 ```
 
-These configurations are used to validate Docker image builds, container execution, security settings, and persistent storage independently of the main Docker configuration.
+These runtime artifacts are excluded from Git.
 
 ---
 
 ## 9. Runtime Data
 
-Runtime files are stored outside the source directory.
+Runtime files are stored outside the application source directory.
 
 | Location | Description |
 |---|---|
@@ -384,130 +409,169 @@ Grafana is exposed on:
 http://localhost:3000
 ```
 
-### 10.1 Grafana SQLite Data Source
+The SQLite database is mounted into the Grafana container as read-only.
 
-Grafana uses the `frser-sqlite-datasource` plugin to query the application's SQLite database directly.
-
-The plugin is installed automatically through the Grafana Docker Compose configuration.
-
-The SQLite database is mounted inside the Grafana container as a read-only volume:
-
-```yaml
-- ../../local_data/databases/api_monitoring.db:/var/lib/grafana/api_monitoring.db:ro
-```
-
-This allows Grafana to read monitoring data without modifying the application's database.
-
-### 10.2 SQLite Data Source Configuration
-
-Configure the SQLite data source manually through the Grafana interface:
-
-1. Open Grafana at `http://localhost:3000`.
-2. Navigate to **Connections → Data sources**.
-3. Select the existing SQLite data source or add a new one using `frser-sqlite-datasource`.
-4. Configure the following settings:
-
-| Setting | Value |
-|---|---|
-| Database Path | `/var/lib/grafana/api_monitoring.db` |
-| Path Prefix | `file:` |
-| Path Options | `_pragma=query_only(1)` |
-| Attach Limit | `0` |
-
-5. Save and test the data source connection.
-
-The connection was successfully tested using Grafana Explore, which returned monitoring records from the SQLite database.
-
-The database is mounted as read-only, and `query_only(1)` provides an additional SQLite-level safeguard against write operations.
-
-Automatic data source provisioning is not currently configured.
-
-### 10.3 Docker Volume Configuration
-
-The SQLite database must be mounted into the Grafana container at the exact path configured in the data source:
-
-```yaml
-volumes:
-  - ../../local_data/databases/api_monitoring.db:/var/lib/grafana/api_monitoring.db:ro
-```
-
-| **Setting** | **Value** |
-|---|---|
-| Host path | `../../local_data/databases/api_monitoring.db` |
-| Container path | `/var/lib/grafana/api_monitoring.db` |
-| Mount mode | Read-only (`:ro`) |
-
-The configured database path must match the container path, not the host path. Without this volume mount, the SQLite data source cannot access the application's database.
+---
 
 ## 11. Testing
 
-The project uses Pytest for automated testing.
+The project uses Pytest for automated unit testing.
 
-Run the complete test suite:
-
-```powershell
-pytest project/tests -q
-```
-
-Run a specific test module:
+### 11.1 Run the Complete Unit Test Suite
 
 ```powershell
-pytest project/tests/test_api_checker.py -q
+python -m pytest tests/unit -q
 ```
 
-### 11.1 Test Coverage
-
-Run tests with coverage:
-
-Clear previous coverage data:
+### 11.2 Run a Specific Test Module
 
 ```powershell
-coverage erase
+python -m pytest tests/unit/test_api_checker.py -q
 ```
 
-Run tests and collect coverage data:
+### 11.3 Run Tests with Coverage
 
 ```powershell
-coverage run -m pytest project/tests -q
+python -m pytest tests/unit --cov=project --cov-report=term-missing --cov-fail-under=95
 ```
 
-Generate a coverage report:
+### 11.4 Generate a Coverage Report
 
 ```powershell
 coverage report
 ```
 
-The project currently has **306 passing automated tests**.
+The configured minimum coverage threshold is 95%.
+
+### 11.5 Docker Integration Tests
+
+Run separately:
+
+```powershell
+python tests/docker/run_docker_tests.py
+```
+
+Unit tests and Docker integration tests are maintained as separate test workflows.
 
 ---
 
-## 12. Code Quality
+## 12. Code Quality and CI
 
-### 12.1 Linting
+### 12.1 Ruff
 
 Ruff is used for Python linting.
 
 Run:
 
 ```powershell
-ruff check project
+python -m ruff check project tests
 ```
 
-### 12.2 Development Caches
+### 12.2 Pre-commit and Pre-push
 
-The Ruff cache is stored under:
+The project uses Git hooks to enforce code quality.
+
+Configured checks:
+
+| Hook | Stage | Validation |
+|---|---|---|
+| Ruff | Pre-commit | Lint application and test code |
+| Ruff | Pre-push | Lint application and test code |
+| Pytest with Coverage | Pre-push | Run unit tests and enforce minimum 95% coverage |
+
+### 12.3 GitHub Actions
+
+The workflow is located at:
 
 ```text
-local_environment/.ruff_cache/
+.github/workflows/run-tests.yml
 ```
 
-Pytest cache and Python bytecode are also redirected to `local_environment/`.
+It runs on:
+
+- Push events.
+- Pull request events.
+
+The quality gate performs:
+
+1. Repository checkout.
+2. Python setup.
+3. Development dependency installation.
+4. Ruff validation.
+5. Unit tests with coverage enforcement.
 
 ---
 
-## 13. Development Principles
+## 13. Docker Release Automation
 
-The project follows these principles:
+The project includes a release automation workflow implemented in Python under `release/`.
+
+### 13.1 Candidate Build
+
+`release/build_candidate.py`
+
+Responsibilities:
+
+- Validate Git working tree status.
+- Build a candidate Docker image.
+- Use a unique candidate tag.
+- Record Git metadata.
+- Capture the Docker image ID.
+- Generate a build report.
+- Store artifacts under `release/artifacts/`.
+
+### 13.2 Candidate Validation
+
+`release/validate_candidate.py`
+
+Responsibilities:
+
+- Validate candidate build metadata.
+- Verify the image ID.
+- Inspect the Docker image.
+- Validate non-root execution.
+- Reject invalid candidates.
+
+### 13.3 Production Promotion
+
+`release/promote_candidate.py`
+
+Responsibilities:
+
+- Validate the candidate before promotion.
+- Validate the production version tag.
+- Promote the existing candidate image without rebuilding.
+- Verify image identity before and after tagging.
+- Optionally update the `latest` tag.
+- Generate a promotion report.
+
+### 13.4 Versioning Strategy
+
+Production releases use fixed semantic version tags.
+
+Example:
+
+```text
+api-monitoring:1.0.0
+```
+
+The `latest` tag is optional and is not used as the only production version identifier.
+
+Candidate images and their reports are retained under:
+
+```text
+release/artifacts/
+```
+
+Automatic deletion of candidate artifacts and automatic rollback are not part of the current workflow.
+
+**Current release status:** Version `1.0.0` was successfully promoted and its image ID was verified against the candidate. A separate production Smoke Test remains pending.
+
+---
+
+## 14. Development Principles
+
+The project follows these engineering principles:
 
 - Modular application architecture.
 - Separation of source code and runtime data.
@@ -517,31 +581,57 @@ The project follows these principles:
 - Atomic persistence operations.
 - Automated testing.
 - Structured logging and error handling.
+- Reproducible dependency installation.
+- Non-root container execution.
+- Explicit release validation and promotion.
 
 ---
 
-## 14. Project Status
+## 15. Project Status
 
-The project is being developed incrementally, with emphasis on reliability, security, maintainability, and production-oriented application support practices.
+### Verified Status
 
-Current verified status:
+| Area | Status |
+|---|---|
+| Modular application architecture | Completed |
+| API monitoring functionality | Completed |
+| Alerting and recovery | Completed |
+| Grafana integration | Completed |
+| Code review and robustness | Completed |
+| Unit test suite | 317 passed |
+| Test coverage | 98.95% |
+| Ruff validation | Passed |
+| Docker production build | Passed |
+| Docker integration tests | Passed |
+| Docker candidate build | Passed |
+| Candidate validation | Passed |
+| Production promotion `1.0.0` | Successful |
+| GitHub Actions configuration | Updated and locally validated |
 
-- 306 automated tests passing.
-- Modular application structure.
-- Centralized configuration.
-- Runtime data separation.
-- Logging and notification systems.
-- SQLite persistence.
-- Security utilities and SSRF protection.
-- Grafana integration configuration.
+### Current Test Results
 
-Further development is planned in the following areas:
+```text
+317 passed
+Coverage: 98.95%
+Ruff: All checks passed
+Docker integration tests: Passed
+```
 
-- Code quality and release automation.
-- Oracle Cloud deployment (Dev/Test).
+These results represent the latest successful local validation.
+
+### Remaining Development Work
+
+The next development stages include:
+
+- Final Test Suite Reorganization.
+- Oracle Cloud development and testing deployment.
+- Continuous Monitoring Runtime.
 - Security monitoring automation.
-- Automated backup system.
-- Web interface and API management.
-- Dashboard and execution history.
+- Automated backup.
+- Application management interface.
+- Historical monitoring dashboard improvements.
 - AI-assisted incident analysis.
-- Portfolio case study.
+- Production Smoke Testing.
+- Portfolio case study preparation.
+
+The project is being developed incrementally, with emphasis on reliability, security, maintainability, and production-oriented engineering practices.

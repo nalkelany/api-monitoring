@@ -1,4 +1,6 @@
 [tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["project"]
 cache_dir = "local_environment/.pytest_cache"
 
 [tool.ruff]
